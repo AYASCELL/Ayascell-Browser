@@ -272,14 +272,24 @@ def check_native_release_assets() -> tuple[str, str]:
         if not p.is_file() or p.stat().st_size == 0:
             problems.append(f"missing or empty {name}")
 
-    for name in ("branding.nsi", "ayascell.VisualElementsManifest.xml", "wizHeader.bmp", "wizHeaderRTL.bmp", "wizWatermark.bmp"):
+    for name in (
+        "branding.nsi",
+        "ayascell.VisualElementsManifest.xml",
+        "firefox64.ico",
+        "wizHeader.bmp",
+        "wizHeaderRTL.bmp",
+        "wizWatermark.bmp",
+        "stubinstaller/bgstub.jpg",
+        "stubinstaller/installing_page.css",
+        "stubinstaller/profile_cleanup_page.css",
+    ):
         p = AYASCELL_BRANDING / name
         if not p.is_file() or p.stat().st_size == 0:
             problems.append(f"missing or empty branding/{name}")
 
     if problems:
         return "FAIL", "; ".join(problems)
-    return "PASS", "version_display, native patch, DER certs, NSIS branding & BMPs ok"
+    return "PASS", "version_display, native patch, DER certs, NSIS/stub branding ok"
 
 
 CHECKS: list[tuple[str, Callable[[], tuple[str, str]]]] = [

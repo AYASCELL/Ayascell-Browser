@@ -32,15 +32,25 @@ chmod +x "$appdir/AppRun"
 
 appimagetool_bin="${APPIMAGETOOL:-appimagetool}"
 runtime_file="${URUNTIME_FILE:-}"
-out_file="$(cd "$out_dir" && pwd)/AYASCELL-Browser-${version}-x86_64.AppImage"
+out_name="AYASCELL-Browser-${version}-x86_64.AppImage"
+out_file="$(cd "$out_dir" && pwd)/$out_name"
 upinfo="gh-releases-zsync|AYASCELL|Ayascell-Browser|latest|AYASCELL-Browser-*-x86_64.AppImage.zsync"
 
-if [ -n "$runtime_file" ]; then
-  ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 \
-    "$appimagetool_bin" -u "$upinfo" --runtime-file "$runtime_file" "$appdir" "$out_file"
-else
-  ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 \
-    "$appimagetool_bin" -u "$upinfo" "$appdir" "$out_file"
+# zsyncmake writes the .zsync into its cwd; build from the output directory.
+(
+  cd "$out_dir"
+  if [ -n "$runtime_file" ]; then
+    ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 \
+      "$appimagetool_bin" -u "$upinfo" --runtime-file "$runtime_file" "$appdir" "$out_name"
+  else
+    ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 \
+      "$appimagetool_bin" -u "$upinfo" "$appdir" "$out_name"
+  fi
+)
+
+if [ ! -s "$out_file.zsync" ]; then
+  echo "::error::zsyncmake did not create $out_file.zsync" >&2
+  exit 1
 fi
 
 ls -lh "$out_dir"/AYASCELL-Browser-"${version}"-x86_64.AppImage*

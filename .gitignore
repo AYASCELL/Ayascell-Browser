@@ -36,6 +36,8 @@ node_modules/
 *.keystore
 *.pfx
 *.p12
+*.pem
+*.key
 
 # OS & editor junk
 Thumbs.db
@@ -58,6 +60,7 @@ android/
 # Local temporary profiles, logs, and AI CLI scratch
 tmp/
 .commandcode/
+commandcode-session/
 *.log
 *.bak
 
