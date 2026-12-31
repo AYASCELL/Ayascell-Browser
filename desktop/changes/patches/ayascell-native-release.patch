@@ -1,0 +1,115 @@
+diff --git a/browser/confvars.sh b/browser/confvars.sh
+index 6c27951bfaf5..7d1a5e13201b 100755
+--- a/browser/confvars.sh
++++ b/browser/confvars.sh
+@@ -9,5 +9,5 @@
+ # For mozilla-beta, mozilla-release, or mozilla-central repositories, use
+ # "unofficial" branding.
+ # For the mozilla-aurora repository, use "aurora".
+-MOZ_BRANDING_DIRECTORY=browser/branding/unofficial
+-MOZ_OFFICIAL_BRANDING_DIRECTORY=browser/branding/official
++MOZ_BRANDING_DIRECTORY=browser/branding/ayascell
++MOZ_OFFICIAL_BRANDING_DIRECTORY=browser/branding/ayascell
+diff --git a/browser/installer/package-manifest.in b/browser/installer/package-manifest.in
+index 5936f8a8d9bd..d4b6a15c9b04 100644
+--- a/browser/installer/package-manifest.in
++++ b/browser/installer/package-manifest.in
+@@ -160,6 +160,7 @@
+ #ifndef XP_UNIX
+ @BINPATH@/@MOZ_APP_NAME@.exe
+ @BINPATH@/firefox.VisualElementsManifest.xml
++@BINPATH@/ayascell.VisualElementsManifest.xml
+ @BINPATH@/browser/VisualElements/VisualElements_150.png
+ @BINPATH@/browser/VisualElements/VisualElements_70.png
+ @BINPATH@/private_browsing.exe
+@@ -242,6 +243,12 @@
+ @RESPATH@/browser/chrome/icons/default/default48.png
+ @RESPATH@/browser/chrome/icons/default/default64.png
+ @RESPATH@/browser/chrome/icons/default/default128.png
++@RESPATH@/browser/chrome/icons/default/default256.png
++@RESPATH@/browser/chrome/icons/default/about-logo-private.png
++#endif
++#ifdef XP_WIN
++@RESPATH@/browser/chrome/icons/default/main-window.ico
++@RESPATH@/browser/chrome/icons/default/pbmode.ico
+ #endif
+ 
+ ; [DevTools Startup Files]
+@@ -462,6 +469,5 @@
+ @BINPATH@/desktop-launcher/desktop-launcher@BIN_SUFFIX@
+ #endif
+ 
+-#if defined(BUILT_BY_MOZILLA)
++; Package AYASCELL policies and bundled extensions for every build.
+ @RESPATH@/distribution/*
+-#endif
+diff --git a/browser/moz.configure b/browser/moz.configure
+index 3ea3d88b9360..4f89a0c7f21e 100644
+--- a/browser/moz.configure
++++ b/browser/moz.configure
+@@ -11,12 +11,17 @@ imply_option("MOZ_NORMANDY", True)
+ imply_option("MOZ_PROFILE_MIGRATOR", True)
+ 
+ 
+-imply_option("MOZ_APP_VENDOR", "Mozilla")
++imply_option("MOZ_APP_VENDOR", "AYASCELL")
++imply_option("MOZ_APP_PROFILE", "AYASCELL")
+ imply_option("MOZ_APP_ID", "{ec8030f7-c20a-464f-9b0e-13a3a9e97384}")
++imply_option("--with-distribution-id", "org.ayascell")
+ # Include the DevTools client, not just the server (which is the default)
+ imply_option("MOZ_DEVTOOLS", "all")
+ imply_option("BROWSER_CHROME_URL", "chrome://browser/content/browser.xhtml")
+ 
++# Built-in updater host (GitHub Pages via ayascell.com), see build/application.ini.in
++set_config("MOZ_APPUPDATE_HOST", "ayascell.com")
++
+ 
+ with only_when(target_has_linux_kernel & compile_environment):
+     option(env="MOZ_NO_PIE_COMPAT", help="Enable non-PIE wrapper")
+diff --git a/build/application.ini.in b/build/application.ini.in
+index 000000000000..111111111111
+--- a/build/application.ini.in
++++ b/build/application.ini.in
+@@ -52,5 +52,5 @@ ServerURL=@MOZ_CRASHREPORTER_URL@/submit?id=@MOZ_APP_ID@&version=@MOZ_APP_VERSIO
+ 
+ #if MOZ_UPDATER
+ [AppUpdate]
+-URL=https://@MOZ_APPUPDATE_HOST@/update/6/%PRODUCT%/%VERSION%/%BUILD_ID%/%BUILD_TARGET%/%LOCALE%/%CHANNEL%/%OS_VERSION%/%SYSTEM_CAPABILITIES%/%DISTRIBUTION%/%DISTRIBUTION_VERSION%/update.xml
++URL=https://@MOZ_APPUPDATE_HOST@/Ayascell-Browser/updates/%CHANNEL%/%BUILD_TARGET%/update.xml
+ #endif
+diff --git a/toolkit/mozapps/update/updater/moz.build b/toolkit/mozapps/update/updater/moz.build
+index 7e362df573ab..9b8e1102a3c4 100644
+--- a/toolkit/mozapps/update/updater/moz.build
++++ b/toolkit/mozapps/update/updater/moz.build
+@@ -64,7 +64,7 @@ xpcshell_cert.script = "gen_cert_header.py:create_header"
+ dep1_cert.script = "gen_cert_header.py:create_header"
+ dep2_cert.script = "gen_cert_header.py:create_header"
+ 
+-if CONFIG["MOZ_UPDATE_CHANNEL"] in ("beta", "release", "esr"):
++if CONFIG["MOZ_UPDATE_CHANNEL"] in ("beta", "release", "esr") or CONFIG["MOZ_UPDATE_CHANNEL"].startswith("ayascell-"):
+     primary_cert.inputs += ["release_primary.der"]
+     secondary_cert.inputs += ["release_secondary.der"]
+ elif CONFIG["MOZ_UPDATE_CHANNEL"] in (
+diff --git a/toolkit/mozapps/update/updater/updater.cpp b/toolkit/mozapps/update/updater/updater.cpp
+index c215ed59cea1..b444454bb2f1 100644
+--- a/toolkit/mozapps/update/updater/updater.cpp
++++ b/toolkit/mozapps/update/updater/updater.cpp
+@@ -3068,7 +3068,7 @@ static int CopyInstallDirToDestDir() {
+ #elif XP_MACOSX
+ #  define SKIPLIST_COUNT 0
+ #else
+-#  define SKIPLIST_COUNT 2
++#  define SKIPLIST_COUNT 4
+ #endif
+   copy_recursive_skiplist<SKIPLIST_COUNT> skiplist;
+ #ifndef XP_MACOSX
+@@ -3076,5 +3076,9 @@ static int CopyInstallDirToDestDir() {
+   skiplist.append(1, gInstallDirPath, NS_T("updates/0"));
+ #  ifdef XP_WIN
+   skiplist.append(2, gInstallDirPath, NS_T("updated.update_in_progress.lock"));
++#  else
++  // The browser can rename these files while the updater stages the copy.
++  skiplist.append(2, gInstallDirPath, NS_T("active-update.xml.tmp"));
++  skiplist.append(3, gInstallDirPath, NS_T("updates.xml.tmp"));
+ #  endif
+ #endif

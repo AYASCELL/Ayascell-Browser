@@ -1,0 +1,16 @@
+# AYASCELL Browser — local Firefox Artifact Build (frontend JS/CSS/XHTML/FTL only).
+# Keeps RAM usage low on 16 GB dev machine. Does NOT cover C++/Rust changes.
+ac_add_options --enable-application=browser
+ac_add_options --enable-artifact-builds
+ac_add_options --disable-bootstrap
+mk_add_options AUTOCLOBBER=1
+
+# Use directly fetched win64-mozmake (MozillaBuild 4.2.1 does not bundle mozmake.exe):
+if [ -x "$HOME/.mozbuild/mozmake/mozmake.exe" ]; then
+  export GMAKE="$HOME/.mozbuild/mozmake/mozmake.exe"
+fi
+
+# Pin verified Firefox ESR 153.9.0esr win64-opt Taskcluster task (works with --depth 1 shallow checkout):
+export MOZ_ARTIFACT_TASK_WIN64_OPT=YBoeFQr7Rf-1-OQpZ304wQ
+
+ac_add_options --with-branding=browser/branding/ayascell

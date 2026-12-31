@@ -1,0 +1,622 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+"use strict";
+
+(() => {
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const PREF_BG = "ayascell.newtab.bg";
+  const PREF_BG_IMAGE = "ayascell.newtab.bg.image";
+  const PREF_SHOW_CLOCK = "ayascell.newtab.showClock";
+  const PREF_CLOCK_STYLE = "ayascell.newtab.clockStyle";
+  const PREF_CLOCK_FORMAT = "ayascell.newtab.clockFormat";
+  const PREF_SHOW_GREETING = "ayascell.newtab.showGreeting";
+  const PREF_SHOW_QUICKBAR = "ayascell.newtab.showQuickBar";
+  const PREF_SHORTCUTS = "ayascell.newtab.shortcuts";
+
+  const { AyascellTheme } = ChromeUtils.importESModule(
+    "resource:///modules/ayascell/AyascellTheme.sys.mjs"
+  );
+  const { AyascellI18n } = ChromeUtils.importESModule(
+    "resource:///modules/ayascell/AyascellI18n.sys.mjs"
+  );
+  const { AyascellWorkspaces } = ChromeUtils.importESModule(
+    "resource:///modules/ayascell/AyascellWorkspaces.sys.mjs"
+  );
+
+  const ICONS = {
+    customize: [
+      { tag: "path", d: "M3 5h10M3 11h10" },
+      { tag: "circle", cx: "6", cy: "5", r: "1.6", fill: "currentColor" },
+      { tag: "circle", cx: "10", cy: "11", r: "1.6", fill: "currentColor" },
+    ],
+    settings: [
+      { tag: "circle", cx: "8", cy: "8", r: "2.4" },
+      { tag: "path", d: "M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1" },
+    ],
+    search: [
+      { tag: "circle", cx: "7.2", cy: "7.2", r: "4.4" },
+      { tag: "path", d: "M10.5 10.5l3 3" },
+    ],
+    arrow: [{ tag: "path", d: "M3.5 8h9M8.8 4.2L12.6 8l-3.8 3.8" }],
+    close: [{ tag: "path", d: "M4 4l8 8M12 4l-8 8" }],
+    bookmarks: [{ tag: "path", d: "M4 2.5h8v11L8 10.8 4 13.5z" }],
+    history: [
+      { tag: "circle", cx: "8", cy: "8", r: "5.5" },
+      { tag: "path", d: "M8 4.8v3.4l2.2 1.4" },
+    ],
+    downloads: [
+      { tag: "path", d: "M8 2.8v7M5.2 7.2L8 10l2.8-2.8M3 12.8h10" },
+    ],
+  };
+
+  const DEFAULT_SHORTCUTS = [
+    {
+      id: "github",
+      name: "GitHub",
+      url: "https://github.com/",
+      favicon: "https://github.com/favicon.ico",
+    },
+    {
+      id: "youtube",
+      name: "YouTube",
+      url: "https://www.youtube.com/",
+      favicon: "https://www.youtube.com/favicon.ico",
+    },
+    {
+      id: "wikipedia",
+      name: "Wikipedia",
+      url: "https://www.wikipedia.org/",
+      favicon: "https://www.wikipedia.org/static/favicon/wikipedia.ico",
+    },
+    {
+      id: "gmail",
+      name: "Gmail",
+      url: "https://mail.google.com/",
+      favicon: "https://ssl.gstatic.com/ui/v1/icons/mail/rfr/gmail.ico",
+    },
+  ];
+  const DEFAULT_FAVICON_BY_ID = new Map(
+    DEFAULT_SHORTCUTS.map(s => [s.id, s.favicon])
+  );
+
+  function faviconCandidates(sc) {
+    const out = [];
+    const push = url => {
+      if (url && !out.includes(url)) {
+        out.push(url);
+      }
+    };
+    push(sc.favicon);
+    push(DEFAULT_FAVICON_BY_ID.get(sc.id));
+    try {
+      push(`${new URL(sc.url).origin}/favicon.ico`);
+    } catch {}
+    push(`page-icon:${sc.url}#size=64`);
+    return out;
+  }
+
+  const getChromeWin = () => window.browsingContext?.topChromeWindow || null;
+  const $ = id => document.getElementById(id);
+  const t = (key, vars = null) => AyascellI18n.t(key, vars);
+
+  function svg(name) {
+    const el = document.createElementNS(SVG_NS, "svg");
+    el.setAttribute("viewBox", "0 0 16 16");
+    el.setAttribute("class", "nt-svg");
+    el.setAttribute("fill", "none");
+    el.setAttribute("stroke", "currentColor");
+    el.setAttribute("stroke-width", "1.6");
+    el.setAttribute("stroke-linecap", "round");
+    el.setAttribute("stroke-linejoin", "round");
+    for (const spec of ICONS[name] || []) {
+      const node = document.createElementNS(SVG_NS, spec.tag);
+      for (const [k, v] of Object.entries(spec)) {
+        if (k !== "tag") {
+          node.setAttribute(k, String(v));
+        }
+      }
+      el.append(node);
+    }
+    return el;
+  }
+
+  function safeUrl(raw) {
+    let s = String(raw || "").trim();
+    if (!s) {
+      throw new Error(
+        AyascellI18n.getLocale() === "en" ? "URL cannot be empty." : "URL boş olamaz."
+      );
+    }
+    if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(s)) {
+      s = "https://" + s;
+    }
+    const u = new URL(s);
+    if (u.protocol !== "https:" && u.protocol !== "http:") {
+      throw new Error(
+        AyascellI18n.getLocale() === "en"
+          ? "Only http:// and https:// URLs are allowed."
+          : "Yalnızca http:// ve https:// adreslerine izin verilir."
+      );
+    }
+    return u.href;
+  }
+
+  function loadShortcuts() {
+    try {
+      const raw = Services.prefs.getStringPref(PREF_SHORTCUTS, "");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          return parsed;
+        }
+      }
+    } catch {}
+    return DEFAULT_SHORTCUTS.map(s => ({ ...s }));
+  }
+
+  function saveShortcuts(list) {
+    Services.prefs.setStringPref(PREF_SHORTCUTS, JSON.stringify(list));
+  }
+
+  function activeWorkspaceColor() {
+    const win = getChromeWin();
+    const id =
+      win?.AyascellWindow?._activeWorkspaceId || AyascellWorkspaces.getActiveId();
+    return AyascellWorkspaces.getById(id)?.accentColor || null;
+  }
+
+  let shortcuts = loadShortcuts();
+  let editingId = null;
+
+  function applyTheme() {
+    AyascellTheme.applyToDocument(document, activeWorkspaceColor());
+    const bg = Services.prefs.getStringPref(PREF_BG, "tint");
+    const imgFile = Services.prefs.getStringPref(PREF_BG_IMAGE, "");
+    const effectiveBg = bg === "image" && !imgFile ? "tint" : bg;
+    document.body.setAttribute("data-bg", effectiveBg);
+    if (imgFile) {
+      const uri = PathUtils.toFileURI(
+        PathUtils.join(PathUtils.profileDir, "ayascell-newtab", imgFile)
+      );
+      document.documentElement.style.setProperty("--nt-wallpaper", `url("${uri}")`);
+      $("nt-wall-remove").hidden = false;
+    } else {
+      document.documentElement.style.removeProperty("--nt-wallpaper");
+      $("nt-wall-remove").hidden = true;
+    }
+    $("nt-opt-bg").value = effectiveBg;
+  }
+
+  function applyStrings() {
+    const en = AyascellI18n.getLocale() === "en";
+    document.documentElement.lang = en ? "en" : "tr";
+    document.title = t("newTabInWs");
+    $("nt-customize-toggle").title = t("customizeNewtabTip");
+    $("nt-customize-toggle").setAttribute("aria-label", t("customizeNewtabTip"));
+    $("nt-search-input").placeholder = en
+      ? "Search the web or enter an address"
+      : "Web'de arayın veya adres yazın";
+    $("nt-drawer-title").textContent = t("settingsTabNewtab");
+    $("nt-lbl-bg").textContent = t("newtabBgLabel");
+    $("nt-opt-bg").options[0].textContent = t("newtabBgTint");
+    $("nt-opt-bg").options[1].textContent = t("newtabBgObsidian");
+    $("nt-opt-bg").options[2].textContent = t("newtabBgAurora");
+    $("nt-opt-bg").options[3].textContent = t("newtabBgGrid");
+    $("nt-opt-bg").options[4].textContent = t("newtabBgImage");
+    $("nt-wall-upload").textContent = t("wallpaperUploadBtn");
+    $("nt-wall-remove").textContent = t("wallpaperRemoveBtn");
+    $("nt-lbl-clock").textContent = t("newtabShowClockLabel");
+    $("nt-lbl-clock-style").textContent = t("newtabClockStyleLabel");
+    $("nt-opt-clock-style").options[0].textContent = t("newtabClockCards");
+    $("nt-opt-clock-style").options[1].textContent = t("newtabClockMinimal");
+    $("nt-lbl-clock-fmt").textContent = t("newtabClockFormatLabel");
+    $("nt-opt-clock-fmt").options[0].textContent = t("newtabClock24");
+    $("nt-opt-clock-fmt").options[1].textContent = t("newtabClock12");
+    $("nt-lbl-greeting").textContent = t("newtabShowGreetingLabel");
+    $("nt-lbl-quickbar").textContent = t("newtabShowQuickBarLabel");
+    $("nt-all-settings-btn").textContent = t("allAyascellSettingsBtn");
+    $("nt-lbl-sc-name").textContent = t("labelName");
+    $("nt-lbl-sc-url").textContent = "URL";
+    $("nt-sc-delete").textContent = t("btnRemove");
+    $("nt-sc-cancel").textContent = t("btnCancel");
+    $("nt-sc-save").textContent = t("btnSave");
+
+    $("nt-qb-bookmarks").replaceChildren(
+      svg("bookmarks"),
+      document.createTextNode(t("quickBarBookmarks"))
+    );
+    $("nt-qb-history").replaceChildren(
+      svg("history"),
+      document.createTextNode(t("quickBarHistory"))
+    );
+    $("nt-qb-downloads").replaceChildren(
+      svg("downloads"),
+      document.createTextNode(t("quickBarDownloads"))
+    );
+    $("nt-qb-settings").replaceChildren(
+      svg("settings"),
+      document.createTextNode(t("settingsBtn"))
+    );
+  }
+
+  function updateClock() {
+    const showClock = Services.prefs.getBoolPref(PREF_SHOW_CLOCK, true);
+    const clockStyle = Services.prefs.getStringPref(PREF_CLOCK_STYLE, "cards");
+    const clockFmt = Services.prefs.getStringPref(PREF_CLOCK_FORMAT, "24");
+    const showGreeting = Services.prefs.getBoolPref(PREF_SHOW_GREETING, true);
+    const showQuickBar = Services.prefs.getBoolPref(PREF_SHOW_QUICKBAR, true);
+
+    $("nt-clock-wrap").hidden = !showClock;
+    $("nt-clock-wrap").setAttribute(
+      "data-style",
+      clockStyle === "minimal" ? "minimal" : "cards"
+    );
+    $("nt-quickbar").hidden = !showQuickBar;
+    $("nt-greeting").hidden = !showGreeting;
+
+    $("nt-opt-clock").checked = showClock;
+    $("nt-opt-clock-style").value = clockStyle === "minimal" ? "minimal" : "cards";
+    $("nt-opt-clock-fmt").value = clockFmt === "12" ? "12" : "24";
+    $("nt-opt-greeting").checked = showGreeting;
+    $("nt-opt-quickbar").checked = showQuickBar;
+
+    const now = new Date();
+    let h = now.getHours();
+    let greetingKey = "greetingNight";
+    if (h >= 5 && h < 12) {
+      greetingKey = "greetingMorning";
+    } else if (h >= 12 && h < 18) {
+      greetingKey = "greetingAfternoon";
+    } else if (h >= 18 && h < 23) {
+      greetingKey = "greetingEvening";
+    }
+    $("nt-greeting").textContent = t(greetingKey);
+
+    let period = "";
+    if (clockFmt === "12") {
+      period = h >= 12 ? "PM" : "AM";
+      h = h % 12 || 12;
+    }
+    $("nt-clock-hh").textContent = String(h).padStart(2, "0");
+    $("nt-clock-mm").textContent = String(now.getMinutes()).padStart(2, "0");
+    $("nt-clock-period").textContent = period;
+    $("nt-date").textContent = now.toLocaleDateString(
+      AyascellI18n.getLocale() === "en" ? "en-US" : "tr-TR",
+      { weekday: "long", day: "numeric", month: "long" }
+    );
+  }
+
+  function renderShortcuts() {
+    const grid = $("nt-shortcuts");
+    grid.replaceChildren();
+    for (const sc of shortcuts) {
+      const tile = document.createElement("a");
+      tile.className = "nt-tile";
+      tile.href = sc.url;
+      tile.title = sc.url;
+
+      const badge = document.createElement("span");
+      badge.className = "nt-tile-badge";
+      const fallback = document.createElement("span");
+      fallback.className = "nt-tile-fallback";
+      fallback.textContent = (sc.name || "?").charAt(0).toUpperCase();
+
+      const img = document.createElement("img");
+      img.className = "nt-tile-favicon";
+      img.alt = "";
+      img.decoding = "async";
+      const candidates = faviconCandidates(sc);
+      let idx = 0;
+      const tryNext = () => {
+        if (idx >= candidates.length) {
+          img.remove();
+          fallback.hidden = false;
+          return;
+        }
+        const url = candidates[idx++];
+        img.dataset.isPageIcon = url.startsWith("page-icon:") ? "1" : "0";
+        img.src = url;
+      };
+      img.addEventListener("error", tryNext);
+      img.addEventListener("load", () => {
+        if (img.naturalWidth === 0) {
+          tryNext();
+          return;
+        }
+        if (img.dataset.isPageIcon === "1" && img.naturalWidth <= 16) {
+          tryNext();
+          return;
+        }
+        fallback.hidden = true;
+      });
+      fallback.hidden = true;
+      tryNext();
+      badge.append(img, fallback);
+
+      const label = document.createElement("span");
+      label.className = "nt-tile-name";
+      label.textContent = sc.name;
+
+      const editBtn = document.createElement("button");
+      editBtn.className = "nt-tile-edit";
+      editBtn.type = "button";
+      editBtn.textContent = "⋮";
+      editBtn.addEventListener("click", ev => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openShortcutModal(sc);
+      });
+
+      tile.append(badge, label, editBtn);
+      grid.append(tile);
+    }
+
+    const addTile = document.createElement("button");
+    addTile.className = "nt-tile";
+    addTile.type = "button";
+    const addBadge = document.createElement("span");
+    addBadge.className = "nt-tile-badge";
+    addBadge.textContent = "+";
+    const addLabel = document.createElement("span");
+    addLabel.className = "nt-tile-name";
+    addLabel.textContent =
+      AyascellI18n.getLocale() === "en" ? "Add Shortcut" : "Kısayol Ekle";
+    addTile.append(addBadge, addLabel);
+    addTile.addEventListener("click", () => openShortcutModal(null));
+    grid.append(addTile);
+  }
+
+  function openShortcutModal(sc) {
+    const en = AyascellI18n.getLocale() === "en";
+    editingId = sc ? sc.id : null;
+    $("nt-modal-title").textContent = sc
+      ? en ? "Edit Shortcut" : "Kısayolu Düzenle"
+      : en ? "Add Shortcut" : "Kısayol Ekle";
+    $("nt-sc-name").value = sc ? sc.name : "";
+    $("nt-sc-url").value = sc ? sc.url : "";
+    $("nt-sc-error").textContent = "";
+    $("nt-sc-delete").hidden = !sc;
+    $("nt-shortcut-modal").showModal();
+  }
+
+  // Static SVG icons
+  $("nt-customize-toggle").replaceChildren(svg("customize"));
+  $("nt-search-icon").replaceChildren(svg("search"));
+  $("nt-search-btn").replaceChildren(svg("arrow"));
+  $("nt-drawer-close").replaceChildren(svg("close"));
+
+  // Events — always unified with Firefox's default search engine via gURLBar
+  $("nt-search-form").addEventListener("submit", ev => {
+    ev.preventDefault();
+    const q = $("nt-search-input").value.trim();
+    if (!q) {
+      return;
+    }
+    const win = getChromeWin();
+    if (win?.gURLBar) {
+      win.gURLBar.value = q;
+      win.gURLBar.setResultForCurrentValue?.(null);
+      win.gURLBar.handleCommand();
+      return;
+    }
+    window.location.href = `https://duckduckgo.com/?q=${encodeURIComponent(q)}`;
+  });
+
+  $("nt-customize-toggle").addEventListener("click", ev => {
+    ev.stopPropagation();
+    $("nt-drawer").hidden = !$("nt-drawer").hidden;
+  });
+  $("nt-drawer-close").addEventListener("click", () => {
+    $("nt-drawer").hidden = true;
+  });
+  document.addEventListener("mousedown", ev => {
+    const drawer = $("nt-drawer");
+    if (
+      !drawer.hidden &&
+      !drawer.contains(ev.target) &&
+      !$("nt-customize-toggle").contains(ev.target)
+    ) {
+      drawer.hidden = true;
+    }
+  });
+  window.addEventListener("keydown", ev => {
+    if (ev.key === "Escape" && !$("nt-drawer").hidden) {
+      $("nt-drawer").hidden = true;
+    }
+  });
+
+  $("nt-all-settings-btn").addEventListener("click", () => {
+    $("nt-drawer").hidden = true;
+    getChromeWin()?.AyascellWindow?.openSettingsModal("appearance");
+  });
+
+  $("nt-qb-bookmarks").addEventListener("click", () => {
+    getChromeWin()?.SidebarController?.show("viewBookmarksSidebar");
+  });
+  $("nt-qb-history").addEventListener("click", () => {
+    getChromeWin()?.SidebarController?.show("viewHistorySidebar");
+  });
+  $("nt-qb-downloads").addEventListener("click", () => {
+    getChromeWin()?.BrowserCommands?.downloadsUI();
+  });
+  $("nt-qb-settings").addEventListener("click", () => {
+    getChromeWin()?.AyascellWindow?.openSettingsModal("appearance");
+  });
+
+  $("nt-opt-bg").addEventListener("change", () => {
+    Services.prefs.setStringPref(PREF_BG, $("nt-opt-bg").value);
+    applyTheme();
+  });
+  $("nt-opt-clock").addEventListener("change", () => {
+    Services.prefs.setBoolPref(PREF_SHOW_CLOCK, $("nt-opt-clock").checked);
+    updateClock();
+  });
+  $("nt-opt-clock-style").addEventListener("change", () => {
+    Services.prefs.setStringPref(PREF_CLOCK_STYLE, $("nt-opt-clock-style").value);
+    updateClock();
+  });
+  $("nt-opt-clock-fmt").addEventListener("change", () => {
+    Services.prefs.setStringPref(PREF_CLOCK_FORMAT, $("nt-opt-clock-fmt").value);
+    updateClock();
+  });
+  $("nt-opt-greeting").addEventListener("change", () => {
+    Services.prefs.setBoolPref(PREF_SHOW_GREETING, $("nt-opt-greeting").checked);
+    updateClock();
+  });
+  $("nt-opt-quickbar").addEventListener("change", () => {
+    Services.prefs.setBoolPref(PREF_SHOW_QUICKBAR, $("nt-opt-quickbar").checked);
+    updateClock();
+  });
+
+  $("nt-wall-upload").addEventListener("click", () => $("nt-wall-file").click());
+  $("nt-wall-file").addEventListener("change", () => {
+    const file = $("nt-wall-file").files?.[0];
+    if (!file) {
+      return;
+    }
+    const win = getChromeWin();
+    if (win?.AyascellWindow?._saveWallpaperFile) {
+      win.AyascellWindow._saveWallpaperFile(file).then(applyTheme);
+    }
+    $("nt-wall-file").value = "";
+  });
+  $("nt-wall-remove").addEventListener("click", () => {
+    const win = getChromeWin();
+    if (win?.AyascellWindow?._removeWallpaperFile) {
+      win.AyascellWindow._removeWallpaperFile().then(applyTheme);
+    }
+  });
+
+  $("nt-sc-cancel").addEventListener("click", () => $("nt-shortcut-modal").close());
+  $("nt-sc-delete").addEventListener("click", () => {
+    if (editingId) {
+      shortcuts = shortcuts.filter(s => s.id !== editingId);
+      saveShortcuts(shortcuts);
+      renderShortcuts();
+    }
+    $("nt-shortcut-modal").close();
+  });
+  $("nt-shortcut-form").addEventListener("submit", ev => {
+    ev.preventDefault();
+    try {
+      const url = safeUrl($("nt-sc-url").value);
+      const name = $("nt-sc-name").value.trim().slice(0, 32);
+      if (!name) {
+        throw new Error(
+          AyascellI18n.getLocale() === "en" ? "Name cannot be empty." : "Ad boş olamaz."
+        );
+      }
+      if (editingId) {
+        const existing = shortcuts.find(s => s.id === editingId);
+        if (existing) {
+          existing.name = name;
+          existing.url = url;
+        }
+      } else {
+        shortcuts.push({ id: `sc-${Date.now().toString(36)}`, name, url });
+      }
+      saveShortcuts(shortcuts);
+      renderShortcuts();
+      $("nt-shortcut-modal").close();
+    } catch (ex) {
+      $("nt-sc-error").textContent = ex.message;
+    }
+  });
+
+  const WATCHED_PREFS = [
+    "ayascell.ui.locale",
+    PREF_BG,
+    PREF_BG_IMAGE,
+    PREF_SHOW_CLOCK,
+    PREF_CLOCK_STYLE,
+    PREF_CLOCK_FORMAT,
+    PREF_SHOW_GREETING,
+    PREF_SHOW_QUICKBAR,
+    PREF_SHORTCUTS,
+  ];
+
+  const obs = {
+    observe: (_s, topic, data) => {
+      if (topic === AyascellTheme.TOPIC) {
+        applyTheme();
+      } else if (topic === "nsPref:changed") {
+        if (data === "ayascell.ui.locale") {
+          applyStrings();
+          renderShortcuts();
+          updateClock();
+        } else if (data === PREF_SHORTCUTS) {
+          shortcuts = loadShortcuts();
+          renderShortcuts();
+        } else if (data === PREF_BG || data === PREF_BG_IMAGE) {
+          applyTheme();
+        } else {
+          updateClock();
+        }
+      }
+    },
+  };
+  Services.obs.addObserver(obs, AyascellTheme.TOPIC);
+  for (const p of WATCHED_PREFS) {
+    Services.prefs.addObserver(p, obs);
+  }
+  let clockTimerId = null;
+  function clearClockTimer() {
+    if (clockTimerId !== null) {
+      clearTimeout(clockTimerId);
+      clockTimerId = null;
+    }
+  }
+  function scheduleClockTick() {
+    clearClockTimer();
+    if (document.hidden) {
+      return;
+    }
+    const now = new Date();
+    const delay = Math.max(1000, (60 - now.getSeconds()) * 1000 - now.getMilliseconds() + 50);
+    clockTimerId = setTimeout(() => {
+      updateClock();
+      scheduleClockTick();
+    }, delay);
+  }
+
+  window.addEventListener("unload", () => {
+    clearClockTimer();
+    Services.obs.removeObserver(obs, AyascellTheme.TOPIC);
+    for (const p of WATCHED_PREFS) {
+      Services.prefs.removeObserver(p, obs);
+    }
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      clearClockTimer();
+      document.documentElement.setAttribute("data-ay-sleeping", "true");
+      document.documentElement.style.removeProperty("--nt-wallpaper");
+      const drawer = $("nt-drawer");
+      if (drawer && !drawer.hidden) {
+        drawer.hidden = true;
+      }
+      const modal = $("nt-shortcut-modal");
+      if (modal?.open) {
+        modal.close();
+      }
+      for (const img of document.querySelectorAll(".nt-tile-favicon")) {
+        img.removeAttribute("src");
+      }
+    } else {
+      document.documentElement.removeAttribute("data-ay-sleeping");
+      applyTheme();
+      updateClock();
+      renderShortcuts();
+      scheduleClockTick();
+    }
+  });
+
+  applyStrings();
+  applyTheme();
+  updateClock();
+  renderShortcuts();
+  scheduleClockTick();
+})();

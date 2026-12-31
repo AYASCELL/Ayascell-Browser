@@ -1,0 +1,468 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* =====================================================================
+ * AYASCELL Browser — Native about:preferences Theme & Control Cards
+ * Seamless OKLCH tokens matching browser chrome in Light / Dark / System.
+ * ===================================================================== */
+
+:root {
+  --ay-hue: 266;
+  --ay-chroma: 0.19;
+  --ay-tint: min(1, var(--ay-chroma) / 0.1);
+  --ay-accent-chroma: max(var(--ay-chroma), 0.14 * var(--ay-tint));
+
+  --ay-primary: light-dark(
+    oklch(0.5 var(--ay-accent-chroma) var(--ay-hue)),
+    oklch(0.76 var(--ay-accent-chroma) var(--ay-hue))
+  );
+  --ay-on-primary: light-dark(
+    oklch(0.99 0.005 var(--ay-hue)),
+    oklch(0.18 calc(0.5 * var(--ay-accent-chroma)) var(--ay-hue))
+  );
+  --ay-tonal: light-dark(
+    oklch(0.88 calc(0.06 * var(--ay-tint)) var(--ay-hue)),
+    oklch(0.32 calc(0.06 * var(--ay-tint)) var(--ay-hue))
+  );
+  --ay-on-tonal: light-dark(
+    oklch(0.2 calc(0.045 * var(--ay-tint)) var(--ay-hue)),
+    oklch(0.95 calc(0.018 * var(--ay-tint)) var(--ay-hue))
+  );
+  --ay-surface: light-dark(
+    oklch(0.985 calc(0.006 * var(--ay-tint)) var(--ay-hue)),
+    oklch(0.185 calc(0.018 * var(--ay-tint)) var(--ay-hue))
+  );
+  --ay-card: light-dark(
+    oklch(0.955 calc(0.012 * var(--ay-tint)) var(--ay-hue)),
+    oklch(0.23 calc(0.02 * var(--ay-tint)) var(--ay-hue))
+  );
+  --ay-field: light-dark(
+    oklch(0.92 calc(0.016 * var(--ay-tint)) var(--ay-hue)),
+    oklch(0.275 calc(0.022 * var(--ay-tint)) var(--ay-hue))
+  );
+  --ay-on-surface: light-dark(
+    oklch(0.18 calc(0.015 * var(--ay-tint)) var(--ay-hue)),
+    oklch(0.93 calc(0.008 * var(--ay-tint)) var(--ay-hue))
+  );
+  --ay-muted: light-dark(
+    oklch(0.42 calc(0.02 * var(--ay-tint)) var(--ay-hue)),
+    oklch(0.76 calc(0.014 * var(--ay-tint)) var(--ay-hue))
+  );
+  --ay-line: light-dark(
+    oklch(0.28 calc(0.03 * var(--ay-tint)) var(--ay-hue) / 0.12),
+    oklch(1 0 0 / 0.09)
+  );
+  --ay-danger: light-dark(#cc2f36, #f28b82);
+}
+
+:root[ayascell-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root[ayascell-theme="light"] {
+  color-scheme: light;
+}
+
+:root[ayascell-theme="system"] {
+  color-scheme: light dark;
+}
+
+@media not (forced-colors) {
+  :root {
+    --color-accent-primary: var(--ay-primary);
+    --color-accent-primary-hover: color-mix(in srgb, var(--ay-primary) 88%, var(--ay-on-primary));
+    --color-accent-primary-active: color-mix(in srgb, var(--ay-primary) 80%, var(--ay-on-primary));
+    --color-accent-primary-selected: var(--ay-primary);
+    --text-color-accent-primary-selected: var(--ay-on-primary);
+    --background-color-canvas: var(--ay-surface);
+    --background-color-box: var(--ay-card);
+    --text-color: var(--ay-on-surface);
+    --text-color-deemphasized: var(--ay-muted);
+    --border-color: var(--ay-line);
+    --border-color-deemphasized: var(--ay-line);
+    --input-text-background-color: var(--ay-field);
+    --input-text-border-color: var(--ay-line);
+    --in-content-page-background: var(--ay-surface);
+    --button-border-radius: 9999px;
+    --focus-outline-color: var(--ay-primary);
+  }
+}
+
+/* Hide duplicate Firefox "Web sitesi görünümü" box so Theme stays single-source */
+setting-group[groupid="appearance"] {
+  display: none !important;
+}
+
+/* Hide Firefox telemetry/crash-report collection ("send report to AYASCELL") & Mozilla VPN promo */
+setting-group[groupid="dataCollection"],
+groupbox[data-srd-groupid="dataCollection"],
+setting-group[groupid="ipprotection"],
+#relayIntegration {
+  display: none !important;
+}
+
+.ay-pref-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+  margin-block: 8px 20px;
+  border-radius: 18px;
+  background-color: var(--ay-card);
+  color: var(--ay-on-surface);
+  border: 1px solid var(--ay-line);
+  max-width: 720px;
+  box-sizing: border-box;
+}
+
+.ay-pref-section[hidden] {
+  display: none !important;
+}
+
+.ay-pref-head {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ay-pref-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ay-on-surface);
+}
+
+.ay-pref-desc {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ay-muted);
+  line-height: 1.4;
+}
+
+.ay-pref-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ay-pref-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ay-muted);
+}
+
+.ay-pref-seg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  padding: 4px;
+  border-radius: 9999px;
+  background-color: var(--ay-field);
+}
+
+.ay-pref-seg-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ay-pref-seg-btn {
+  appearance: none;
+  min-width: 0;
+  min-height: 0;
+  height: 34px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--ay-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ay-pref-seg-btn:hover {
+  color: var(--ay-on-surface);
+}
+
+.ay-pref-seg-btn[data-active="true"] {
+  background-color: var(--ay-tonal);
+  color: var(--ay-on-tonal);
+  font-weight: 600;
+}
+
+.ay-pref-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-block: 2px;
+}
+
+.ay-pref-swatch {
+  appearance: none;
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  min-height: 30px;
+  padding: 0;
+  margin: 0;
+  flex: 0 0 30px;
+  border-radius: 9999px;
+  border: none;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+}
+
+.ay-pref-swatch[data-selected="true"] {
+  box-shadow:
+    0 0 0 2px var(--ay-card),
+    0 0 0 4px var(--ay-on-surface);
+}
+
+.ay-pref-color-toggle {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 30px;
+  height: 30px;
+  padding: 0 11px 0 6px;
+  margin: 0;
+  border: 1px solid var(--ay-line);
+  border-radius: 9999px;
+  background-color: var(--ay-surface);
+  color: var(--ay-on-surface);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ay-pref-color-toggle:hover {
+  background-color: var(--ay-field);
+}
+
+.ay-pref-color-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.16);
+}
+
+.ay-pref-cp-wrap[hidden] {
+  display: none !important;
+}
+
+.ay-pref-cp-wrap {
+  max-width: 300px;
+  margin-top: 6px;
+}
+
+/* Shared inline HSV/HEX color picker */
+.ay-cp {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 14px;
+  background-color: var(--ay-surface);
+  border: 1px solid var(--ay-line);
+}
+
+.ay-cp-sv {
+  position: relative;
+  width: 100%;
+  height: 118px;
+  border-radius: 10px;
+  background-image:
+    linear-gradient(to top, #000000, transparent),
+    linear-gradient(to right, #ffffff, transparent);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+
+.ay-cp-thumb {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.ay-cp-hue {
+  position: relative;
+  width: 100%;
+  height: 14px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to right,
+    #ff0000 0%,
+    #ffff00 17%,
+    #00ff00 33%,
+    #00ffff 50%,
+    #0000ff 67%,
+    #ff00ff 83%,
+    #ff0000 100%
+  );
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.ay-cp-hue-thumb {
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.ay-cp-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ay-cp-preview {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  border-radius: 9999px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.16);
+}
+
+.ay-cp-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--ay-muted);
+}
+
+.ay-cp-hex {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--ay-line);
+  border-radius: 8px;
+  background-color: var(--ay-field);
+  color: var(--ay-on-surface);
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 12.5px;
+  text-transform: uppercase;
+}
+
+.ay-pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background-color: var(--ay-surface);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ay-pref-row-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ay-pref-row-desc {
+  font-size: 11.5px;
+  color: var(--ay-muted);
+}
+
+.ay-pref-row input[type="checkbox"] {
+  accent-color: var(--ay-primary);
+  width: 17px;
+  height: 17px;
+}
+
+.ay-pref-select {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 11px;
+  border: 1px solid var(--ay-line);
+  background-color: var(--ay-surface);
+  color: var(--ay-on-surface);
+  font-size: 13px;
+}
+
+.ay-pref-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ay-pref-btn {
+  appearance: none;
+  min-width: 0;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  border: none;
+  background-color: var(--ay-field);
+  color: var(--ay-on-surface);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ay-pref-btn:hover {
+  background-color: var(--ay-tonal);
+  color: var(--ay-on-tonal);
+}
+
+.ay-pref-btn-danger {
+  background-color: var(--ay-danger);
+  color: #ffffff;
+}
+
+.ay-pref-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ay-pref-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 9999px;
+  background-color: var(--ay-surface);
+  border: 1px solid var(--ay-line);
+  color: var(--ay-on-surface);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ay-pref-badge[data-state="good"] {
+  background-color: color-mix(in srgb, #10b981 14%, var(--ay-surface));
+  border-color: color-mix(in srgb, #10b981 36%, transparent);
+}
+
+.ay-pref-badge-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background-color: #10b981;
+}
+
+.ay-pref-badge[data-state="muted"] .ay-pref-badge-dot {
+  background-color: var(--ay-muted);
+}

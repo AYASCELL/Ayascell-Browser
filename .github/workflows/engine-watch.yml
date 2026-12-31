@@ -1,0 +1,87 @@
+name: Engine Watch
+
+on:
+  schedule:
+    - cron: "23 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check-esr:
+    name: Check Mozilla FIREFOX_ESR against desktop/upstream.lock
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Compare FIREFOX_ESR with pinned engine version
+        id: esr
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import urllib.request
+          from pathlib import Path
+
+          url = "https://product-details.mozilla.org/1.0/firefox_versions.json"
+          with urllib.request.urlopen(url, timeout=30) as resp:
+              data = json.load(resp)
+          latest = str(data.get("FIREFOX_ESR", "")).strip()
+          if not latest:
+              raise SystemExit("FIREFOX_ESR missing from product-details response")
+
+          lock = Path("desktop/upstream.lock").read_text(encoding="utf-8")
+          match = re.search(r'^firefox_version\s*=\s*"([^"]+)"', lock, re.M)
+          if not match:
+              raise SystemExit("firefox_version missing from desktop/upstream.lock")
+          current = match.group(1).strip()
+
+          def version_tuple(value):
+              return tuple(int(part) for part in re.findall(r"\d+", value))
+
+          newer = version_tuple(latest) > version_tuple(current)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write("latest=" + latest + "\n")
+              out.write("current=" + current + "\n")
+              out.write("newer=" + ("true" if newer else "false") + "\n")
+          print("Pinned: " + current + " | Mozilla FIREFOX_ESR: " + latest + " | newer=" + str(newer))
+          PY
+
+      - name: Open ESR upgrade issue when newer
+        if: steps.esr.outputs.newer == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          LATEST: ${{ steps.esr.outputs.latest }}
+          CURRENT: ${{ steps.esr.outputs.current }}
+        run: |
+          set -euo pipefail
+          TITLE="Update Firefox ESR engine to ${LATEST}"
+          EXISTING="$(gh issue list --state open --search "$TITLE" --json number --repo "$REPO")"
+          if [ -n "$EXISTING" ] && [ "$EXISTING" != "[]" ]; then
+            echo "Open issue already exists: $EXISTING"
+            exit 0
+          fi
+
+          cat > issue.md <<EOF
+          Mozilla's \`firefox_versions.json\` now reports \`FIREFOX_ESR\` = \`${LATEST}\`.
+
+          - Current pinned version in \`desktop/upstream.lock\`: \`${CURRENT}\`
+          - New Firefox ESR version: \`${LATEST}\`
+
+          ## Update checklist
+          - [ ] Update \`desktop/upstream.lock\` (\`firefox_version\` and \`commit\`)
+          - [ ] Update \`desktop/mozconfigs/artifact-*\` with the new ESR Taskcluster task IDs
+          - [ ] Re-verify \`desktop/bin/ay.py\` setup/apply against the new ESR engine tree
+          - [ ] Run \`desktop/scripts/ci-check.py\` and adjust checks if upstream files moved
+          - [ ] Update \`.github/workflows/desktop-ci.yml\` engine cache / toolchain pins if needed
+          EOF
+
+          gh issue create --repo "$REPO" --title "$TITLE" --body-file issue.md

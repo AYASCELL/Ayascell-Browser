@@ -1,0 +1,13 @@
+# AYASCELL Browser — Linux x86_64 Artifact Build (frontend JS/CSS/XHTML/FTL only).
+# Reuses existing desktop/engine/ checkout with a separate Linux ext4 objdir so
+# Windows obj-x86_64-pc-windows-msvc remains untouched.
+ac_add_options --enable-application=browser
+ac_add_options --enable-artifact-builds
+ac_add_options --disable-bootstrap
+mk_add_options AUTOCLOBBER=1
+mk_add_options MOZ_OBJDIR="$HOME/ayascell-linux-obj"
+
+# Pin verified Firefox ESR 153.9.0esr linux64-opt Taskcluster task (ddb95fa1bb):
+export MOZ_ARTIFACT_TASK_LINUX64_OPT=ZPEbp1ktTFK189bnIGaQKQ
+
+ac_add_options --with-branding=browser/branding/ayascell

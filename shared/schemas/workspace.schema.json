@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ayascell.local/schemas/workspace.schema.json",
+  "title": "AYASCELL Workspace Metadata",
+  "description": "Shared Workspace record definition for Desktop (real Firefox profile) and Android (contextId + workspaceId-partitioned Room DB).",
+  "type": "object",
+  "required": ["id", "name", "icon", "accentColor", "sortOrder", "archived", "createdAt", "updatedAt"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "name": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "icon": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "accentColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+    "sortOrder": { "type": "integer", "minimum": 0 },
+    "archived": { "type": "boolean" },
+    "profileDirName": { "type": ["string", "null"], "description": "Desktop Firefox profile identifier/directory name; null on Android." },
+    "contextId": { "type": ["string", "null"], "description": "Android GeckoSessionSettings.contextId (ayascell-ws-<id>); null on Desktop." },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" }
+  }
+}

@@ -1,0 +1,67 @@
+name: Publish Update Manifests
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Published release tag (e.g. v0.1.0.1)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  publish-xml:
+    name: Update gh-pages update.xml
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Download release update manifest & render update.xml
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="$RELEASE_TAG"
+          fi
+          gh release download "$TAG" -R "$REPO" -p "ayascell-update-manifest.json" -D /tmp/update-dl
+          python3 desktop/scripts/generate-update-xml.py xml \
+            --manifest /tmp/update-dl/ayascell-update-manifest.json \
+            --out-dir /tmp/pages-out
+          find /tmp/pages-out -type f | sort
+
+      - name: Push update.xml to gh-pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch gh-pages "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" /tmp/gh-pages
+          cp -a /tmp/pages-out/. /tmp/gh-pages/
+          cd /tmp/gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "update.xml is already up to date."
+            exit 0
+          fi
+          git commit -m "Update AUS manifests"
+          git push origin gh-pages

@@ -1,0 +1,73 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+
+<vbox id="ayascell-sidebar" class="chromeclass-extrachrome chrome-block" persist="collapsed-rail">
+  <!-- Mandatory Hierarchy 1: QUICK APPS (Compact 4-column icon dock) -->
+  <vbox id="ayascell-quickapps-section" class="ay-section">
+    <hbox class="ay-section-header" align="center">
+      <label id="ayascell-quickapps-title" class="ay-section-title" value="HIZLI UYGULAMALAR" flex="1"/>
+      <html:button id="ayascell-quickapps-hidden-btn" class="ay-icon-btn" type="button"></html:button>
+      <html:button id="ayascell-quickapps-add-btn" class="ay-icon-btn" type="button"></html:button>
+    </hbox>
+    <html:div id="ayascell-quickapps-list" class="ay-app-grid" role="list"></html:div>
+  </vbox>
+
+  <html:div class="ay-divider"></html:div>
+
+  <!-- Mandatory Hierarchy 2: WORKSPACES / PROFILES (Icon rail + active tabs) -->
+  <vbox id="ayascell-workspaces-section" class="ay-section" flex="1">
+    <hbox class="ay-section-header" align="center">
+      <label id="ayascell-workspaces-title" class="ay-section-title" value="ÇALIŞMA ALANLARI" flex="1"/>
+      <html:button id="ayascell-workspaces-archived-btn" class="ay-icon-btn" type="button"></html:button>
+      <html:button id="ayascell-workspaces-add-btn" class="ay-icon-btn" type="button"></html:button>
+    </hbox>
+    <html:div id="ayascell-workspaces-rail" class="ay-ws-rail" role="tablist"></html:div>
+    <html:div id="ayascell-ws-active-bar" class="ay-ws-active-bar"></html:div>
+    <html:div id="ayascell-workspaces-tabs" class="ay-ws-tabs-list" role="list"></html:div>
+    <html:div id="ayascell-workspaces-archived" class="ay-ws-archived" hidden="true"></html:div>
+  </vbox>
+
+  <!-- Compact footer utilities only (NO bookmarks/history/downloads/settings/logos) -->
+  <hbox id="ayascell-sidebar-footer" class="ay-sidebar-footer" align="center">
+    <html:button id="ayascell-tabs-layout-btn" class="ay-footer-btn" type="button"></html:button>
+    <html:button id="ayascell-sidebar-collapse-btn" class="ay-icon-btn" type="button"></html:button>
+  </hbox>
+</vbox>
+
+<html:div id="ayascell-sidebar-resizer" class="ay-sidebar-resizer"></html:div>
+
+<vbox id="ayascell-quickapp-panel" class="chromeclass-extrachrome chrome-block" hidden="true" data-mode="floating" width="460" persist="width">
+  <hbox id="ayascell-quickapp-header" class="ay-panel-header" align="center">
+    <html:div id="ayascell-quickapp-badge" class="ay-panel-badge"></html:div>
+    <html:span id="ayascell-quickapp-title" class="ay-panel-title" flex="1">Quick App</html:span>
+    <html:div class="ay-panel-controls">
+      <html:button id="ayascell-quickapp-back" class="ay-icon-btn" type="button"></html:button>
+      <html:button id="ayascell-quickapp-forward" class="ay-icon-btn" type="button"></html:button>
+      <html:button id="ayascell-quickapp-reload" class="ay-icon-btn" type="button"></html:button>
+      <html:span class="ay-ctrl-sep"></html:span>
+      <html:button id="ayascell-quickapp-zoom-out" class="ay-icon-btn" type="button"></html:button>
+      <html:button id="ayascell-quickapp-zoom-label" class="ay-zoom-btn" type="button">100%</html:button>
+      <html:button id="ayascell-quickapp-zoom-in" class="ay-icon-btn" type="button"></html:button>
+      <html:span class="ay-ctrl-sep"></html:span>
+      <html:button id="ayascell-quickapp-mobile-ua" class="ay-icon-btn" type="button"></html:button>
+      <html:button id="ayascell-quickapp-dock" class="ay-icon-btn" type="button"></html:button>
+      <html:button id="ayascell-quickapp-open-tab" class="ay-icon-btn" type="button"></html:button>
+      <html:button id="ayascell-quickapp-sleep" class="ay-icon-btn" type="button"></html:button>
+      <html:button id="ayascell-quickapp-close" class="ay-icon-btn ay-icon-btn-close" type="button"></html:button>
+    </html:div>
+  </hbox>
+  <stack id="ayascell-quickapp-stack" flex="1"></stack>
+  <html:div id="ayascell-quickapp-resize-handle" class="ay-float-resizer"></html:div>
+</vbox>
+
+<splitter id="ayascell-quickapp-splitter" class="chromeclass-extrachrome sidebar-splitter ay-splitter" resizebefore="sibling" resizeafter="none" hidden="true"/>
+
+<html:div id="ayascell-colors-popover" class="ay-popover ay-colors-popover" hidden="true"></html:div>
+<html:div id="ayascell-profile-popover" class="ay-popover ay-profile-popover" hidden="true"></html:div>
+<html:div id="ayascell-tab-ctx-menu" class="ay-popover ay-ctx-menu" hidden="true"></html:div>
+<html:div id="ayascell-drop-choice-popup" class="ay-popover ay-drop-choice-popover" hidden="true"></html:div>
+
+<html:dialog id="ayascell-modal" class="ay-modal">
+  <html:div id="ayascell-modal-content" class="ay-modal-content"></html:div>
+</html:dialog>

@@ -1,0 +1,65 @@
+# Upstream research clones (never commit to AYASCELL Git)
+research/upstream/
+
+# External Firefox / Gecko engine checkouts & build objects
+engine/
+mozilla-unified/
+firefox/
+obj-*/
+
+# Build & packaging outputs
+dist/
+build/
+out/
+*.apk
+*.aab
+*.exe
+*.msi
+*.AppImage
+*.flatpak
+*.deb
+
+# Android / Gradle local artifacts
+.gradle/
+android/local.properties
+android/.gradle/
+android/build/
+android/app/build/
+
+# JavaScript / package caches
+node_modules/
+
+# Secrets & signing keys
+.env
+.env.*
+*.jks
+*.keystore
+*.pfx
+*.p12
+
+# OS & editor junk
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Internal AI / dev memory & local tracking (kept on local disk only)
+AGENTS.md
+GEMINI.md
+.github/copilot-instructions.md
+.vi3ecode/
+indirilenler.txt
+docs/
+android/
+
+# Local temporary profiles, logs, and AI CLI scratch
+tmp/
+.commandcode/
+*.log
+*.bak
+
+# Website draft (excluded from initial push until redesigned)
+website/

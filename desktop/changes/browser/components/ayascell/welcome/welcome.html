@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' chrome: resource:; img-src 'self' chrome: resource: file: page-icon: blob: moz-extension: https: data:; style-src 'self' chrome:; script-src 'self' chrome:; object-src 'none'" />
+  <title>Hoş Geldin</title>
+  <link rel="icon" href="chrome://branding/content/icon32.png" />
+  <link rel="stylesheet" href="chrome://ayascell/content/welcome/welcome.css" />
+</head>
+<body>
+  <main class="wl-stage">
+    <div class="wl-card">
+      <!-- Step 1: Intro -->
+      <section class="wl-step" id="wl-step-0">
+        <div class="wl-hero-logo">
+          <img src="chrome://branding/content/about-logo@2x.png" alt="AYASCELL Browser" width="76" height="76" />
+        </div>
+        <h1 class="wl-title" id="wl-intro-title">AYASCELL Browser'a Hoş Geldin</h1>
+        <p class="wl-sub" id="wl-intro-sub">Altta güçlü. Yüzeyde sade.</p>
+
+        <div class="wl-lang-seg" role="group" aria-label="Language">
+          <button class="wl-seg-btn" id="wl-lang-tr" type="button" data-active="true">Türkçe</button>
+          <button class="wl-seg-btn" id="wl-lang-en" type="button" data-active="false">English</button>
+        </div>
+
+        <div class="wl-intro-actions">
+          <button class="wl-btn wl-btn-primary" id="wl-start-btn" type="button"></button>
+          <button class="wl-btn wl-btn-ghost" id="wl-skip-btn" type="button"></button>
+        </div>
+      </section>
+
+      <!-- Step 2: Live Theme & Color Picker -->
+      <section class="wl-step" id="wl-step-1" hidden="hidden">
+        <h2 class="wl-title wl-title-sm" id="wl-look-title">Tarzını Seç</h2>
+        <p class="wl-sub" id="wl-look-sub">Mod ve vurgu rengini değiştir; pencere anında güncellenir.</p>
+
+        <div class="wl-field">
+          <span class="wl-label" id="wl-lbl-mode">Tema</span>
+          <div class="wl-seg" id="wl-mode-seg">
+            <button class="wl-seg-btn" type="button" data-mode="system"></button>
+            <button class="wl-seg-btn" type="button" data-mode="light"></button>
+            <button class="wl-seg-btn" type="button" data-mode="dark"></button>
+          </div>
+        </div>
+
+        <div class="wl-field">
+          <span class="wl-label" id="wl-lbl-accent">Vurgu Rengi</span>
+          <div class="wl-swatches" id="wl-swatches"></div>
+          <div class="wl-cp-wrap" id="wl-cp-wrap" hidden="hidden"></div>
+        </div>
+      </section>
+
+      <!-- Step 3: Layout & Search Engine -->
+      <section class="wl-step" id="wl-step-2" hidden="hidden">
+        <h2 class="wl-title wl-title-sm" id="wl-layout-title">Yerleşim ve Arama Motoru</h2>
+        <p class="wl-sub" id="wl-layout-sub">Sekme düzenini ve varsayılan arama motorunu belirle.</p>
+
+        <div class="wl-field">
+          <span class="wl-label" id="wl-lbl-layout">Sekme Yerleşimi</span>
+          <div class="wl-layout-grid" id="wl-layout-grid">
+            <button class="wl-layout-card" type="button" data-layout="horizontal" data-active="true">
+              <div class="wl-wireframe" id="wl-wf-horiz"></div>
+              <strong id="wl-layout-horiz-title">Yatay Sekmeler</strong>
+              <span class="wl-muted" id="wl-layout-horiz-desc"></span>
+            </button>
+            <button class="wl-layout-card" type="button" data-layout="vertical" data-active="false">
+              <div class="wl-wireframe" id="wl-wf-vert"></div>
+              <strong id="wl-layout-vert-title">Dikey Sekmeler</strong>
+              <span class="wl-muted" id="wl-layout-vert-desc"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="wl-field">
+          <span class="wl-label" id="wl-lbl-search">Varsayılan Arama Motoru</span>
+          <div class="wl-engine-grid" id="wl-engines"></div>
+        </div>
+      </section>
+
+      <!-- Step 4: Ready -->
+      <section class="wl-step" id="wl-step-3" hidden="hidden">
+        <h2 class="wl-title wl-title-sm" id="wl-ready-title">Hazırsın!</h2>
+        <p class="wl-sub" id="wl-ready-sub">AYASCELL Browser senin için yapılandırıldı.</p>
+
+        <div class="wl-feat-list" id="wl-feat-list"></div>
+
+        <label class="wl-opt-row">
+          <div class="wl-opt-info">
+            <strong id="wl-memsaver-label"></strong>
+            <span class="wl-muted" id="wl-memsaver-desc"></span>
+          </div>
+          <input type="checkbox" id="wl-memsaver-check" checked="checked" />
+        </label>
+
+        <label class="wl-opt-row">
+          <div class="wl-opt-info">
+            <strong id="wl-starter-label"></strong>
+            <span class="wl-muted" id="wl-starter-desc"></span>
+          </div>
+          <input type="checkbox" id="wl-starter-check" />
+        </label>
+      </section>
+
+      <!-- Footer Navigation (Steps 2-4) -->
+      <footer class="wl-footer" id="wl-footer" hidden="hidden">
+        <button class="wl-btn wl-btn-ghost" id="wl-back-btn" type="button"></button>
+        <div class="wl-dots" id="wl-dots"></div>
+        <button class="wl-btn wl-btn-primary" id="wl-next-btn" type="button"></button>
+      </footer>
+    </div>
+  </main>
+
+  <script src="chrome://ayascell/content/welcome/welcome.js"></script>
+</body>
+</html>

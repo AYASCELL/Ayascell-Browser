@@ -1,0 +1,8 @@
+# Full native CI build for Linux x86_64.
+. "$AYASCELL_DESKTOP/mozconfigs/release-base"
+
+ac_add_options --enable-bootstrap
+ac_add_options --enable-linker=lld
+ac_add_options --disable-debug-symbols
+
+export MOZ_STDCXX_COMPAT=1

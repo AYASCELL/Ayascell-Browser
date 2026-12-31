@@ -1,0 +1,17 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+browser.jar:
+% resource ayascell %res/ayascell/ contentaccessible=yes
+% content ayascell %content/ayascell/ contentaccessible=yes
+  content/ayascell/window/window.css              (window/window.css)
+  content/ayascell/window/window.js               (window/window.js)
+  content/ayascell/newtab/newtab.html             (newtab/newtab.html)
+  content/ayascell/newtab/newtab.css              (newtab/newtab.css)
+  content/ayascell/newtab/newtab.js               (newtab/newtab.js)
+  content/ayascell/settings/settings.css          (settings/settings.css)
+  content/ayascell/settings/settings.js           (settings/settings.js)
+  content/ayascell/welcome/welcome.html           (welcome/welcome.html)
+  content/ayascell/welcome/welcome.css            (welcome/welcome.css)
+  content/ayascell/welcome/welcome.js             (welcome/welcome.js)

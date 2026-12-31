@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ayascell.local/schemas/quickapp.schema.json",
+  "title": "AYASCELL Quick App Metadata",
+  "description": "Per-workspace customizable web app entry. All remote content is untrusted and isolated per workspace.",
+  "type": "object",
+  "required": ["id", "workspaceId", "name", "url", "icon", "sortOrder", "pinned", "hidden", "userAgentMode"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "workspaceId": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "name": { "type": "string", "minLength": 1, "maxLength": 48 },
+    "url": { "type": "string", "pattern": "^https?://", "maxLength": 2048 },
+    "icon": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "sortOrder": { "type": "integer", "minimum": 0 },
+    "pinned": { "type": "boolean" },
+    "hidden": { "type": "boolean" },
+    "userAgentMode": { "type": "string", "enum": ["default", "mobile", "desktop"] }
+  }
+}

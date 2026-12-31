@@ -1,0 +1,261 @@
+diff --git a/browser/app/distribution/moz.build b/browser/app/distribution/moz.build
+index b174449a09..3a7cdc0bc7 100644
+--- a/browser/app/distribution/moz.build
++++ b/browser/app/distribution/moz.build
+@@ -4,7 +4,11 @@
+ 
+ DIST_SUBDIR = ""
+ 
+-if CONFIG["BUILT_BY_MOZILLA"]:
+-    FINAL_TARGET_FILES.distribution += [
+-        "distribution.ini",
+-    ]
++FINAL_TARGET_FILES.distribution += [
++    "policies.json",
++]
++
++FINAL_TARGET_FILES.distribution.extensions += [
++    "extensions/langpack-tr@firefox.mozilla.org.xpi",
++    "extensions/uBlock0@raymondhill.net.xpi",
++]
+diff --git a/browser/base/content/browser-box.inc.xhtml b/browser/base/content/browser-box.inc.xhtml
+index 4a16fe93da..80942f6cbe 100644
+--- a/browser/base/content/browser-box.inc.xhtml
++++ b/browser/base/content/browser-box.inc.xhtml
+@@ -3,6 +3,7 @@
+ # file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ 
+ <hbox flex="1" id="browser">
++#include ../../components/ayascell/window/sidebar.inc.xhtml
+   <box context="sidebar-context-menu" id="sidebar-container" class="chrome-block" hidden="true">
+     <html:sidebar-main flex="1">
+       <box id="vertical-tabs" slot="tabstrip" customizable="true" contextmenu="toolbar-context-menu"></box>
+diff --git a/browser/base/content/browser.xhtml b/browser/base/content/browser.xhtml
+index 661a815519..f677dc3b18 100644
+--- a/browser/base/content/browser.xhtml
++++ b/browser/base/content/browser.xhtml
+@@ -6,6 +6,7 @@
+ # file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ 
+ <html id="main-window"
++        icon="main-window"
+         xmlns:html="http://www.w3.org/1999/xhtml"
+         xmlns:xul="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
+         xmlns="http://www.w3.org/1999/xhtml"
+@@ -53,6 +54,7 @@
+     rel="stylesheet"
+     href="chrome://global/content/resistfingerprinting/letterboxing.css"
+   />
++  <link rel="stylesheet" href="chrome://ayascell/content/window/window.css" />
+ 
+   <link rel="localization" href="branding/brand.ftl"/>
+   <link rel="localization" href="browser/allTabsMenu.ftl"/>
+@@ -102,6 +104,7 @@
+ 
+   <script src="chrome://browser/content/global-scripts.js"></script>
+   <script src="chrome://browser/content/browser-main.js"></script>
++  <script src="chrome://ayascell/content/window/window.js"></script>
+ </head>
+ <html:body xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul">
+ # All sets except for popupsets (commands, keys, and stringbundles)
+diff --git a/browser/base/content/navigator-toolbox.inc.xhtml b/browser/base/content/navigator-toolbox.inc.xhtml
+index 7b2ac0dc17..9e307a2c92 100644
+--- a/browser/base/content/navigator-toolbox.inc.xhtml
++++ b/browser/base/content/navigator-toolbox.inc.xhtml
+@@ -137,6 +137,8 @@
+     <hbox class="titlebar-spacer" type="pre-tabs"/>
+     <toolbartabstop/>
+ 
++    <html:button id="ayascell-sidebar-toggle" class="ay-navbar-btn" type="button" title="Kenar Çubuğu (Alt+Shift+A)"></html:button>
++    <html:button id="ayascell-active-ws-pill" class="ay-ws-pill" type="button"></html:button>
+     <hbox id="nav-bar-customization-target" flex="1">
+       <toolbarbutton id="back-button" class="toolbarbutton-1 chromeclass-toolbar-additional"
+                      data-l10n-id="toolbar-button-back-2"
+@@ -531,6 +533,8 @@
+       </box>
+     </toolbarbutton>
+ 
++    <html:button id="ayascell-colors-btn" class="ay-navbar-btn ay-colors-btn" type="button"></html:button>
++    <html:button id="ayascell-profile-indicator" class="ay-profile-pill" type="button"></html:button>
+     <toolbaritem id="PanelUI-button"
+                  removable="false">
+       <toolbarbutton id="PanelUI-menu-button"
+diff --git a/browser/components/moz.build b/browser/components/moz.build
+index d1d769ab09..f3c1268d6e 100644
+--- a/browser/components/moz.build
++++ b/browser/components/moz.build
+@@ -30,6 +30,7 @@ DIRS += [
+     "aboutwelcome",
+     "aiwindow",
+     "asrouter",
++    "ayascell",
+     "attribution",
+     "backup",
+     "contentanalysis",
+diff --git a/browser/components/newtab/AboutNewTabRedirector.sys.mjs b/browser/components/newtab/AboutNewTabRedirector.sys.mjs
+index 33ebe5111a..140b0159f7 100644
+--- a/browser/components/newtab/AboutNewTabRedirector.sys.mjs
++++ b/browser/components/newtab/AboutNewTabRedirector.sys.mjs
+@@ -425,6 +425,12 @@ class BaseAboutNewTabRedirector {
+    * the newtab page has no effect on the result of this function.
+    */
+   get defaultURL() {
++    if (Services.prefs.getBoolPref("ayascell.newtab.enabled", true)) {
++      if (!Services.prefs.getBoolPref("ayascell.welcome.completed", false)) {
++        return "chrome://ayascell/content/welcome/welcome.html";
++      }
++      return "chrome://ayascell/content/newtab/newtab.html";
++    }
+     if (this.remoteRendererEnabled) {
+       return "resource://newtab/data/content/remote-renderer-host.html";
+     }
+@@ -450,6 +456,11 @@ class BaseAboutNewTabRedirector {
+   }
+ 
+   getURIFlags() {
++    if (Services.prefs.getBoolPref("ayascell.newtab.enabled", true)) {
++      return (
++        Ci.nsIAboutModule.ALLOW_SCRIPT | Ci.nsIAboutModule.IS_SECURE_CHROME_UI
++      );
++    }
+     return (
+       Ci.nsIAboutModule.ALLOW_SCRIPT |
+       Ci.nsIAboutModule.ENABLE_INDEXED_DB |
+@@ -472,7 +483,7 @@ class BaseAboutNewTabRedirector {
+  * before the AboutNewTabRedirectorChild has a chance to handle the request).
+  */
+ export class AboutNewTabRedirectorParent extends BaseAboutNewTabRedirector {
+-  #addonInitialized = false;
++  #addonInitialized = Services.prefs.getBoolPref("ayascell.newtab.enabled", true);
+   #suspendedChannels = [];
+   #addonInitializedPromise = null;
+   #addonInitializedResolver = null;
+diff --git a/browser/components/preferences/preferences.xhtml b/browser/components/preferences/preferences.xhtml
+index 1b8c381593..4c47146576 100644
+--- a/browser/components/preferences/preferences.xhtml
++++ b/browser/components/preferences/preferences.xhtml
+@@ -38,6 +38,7 @@
+   <link rel="stylesheet" href="chrome://browser/content/preferences/widgets/setting-group.css" />
+   <link rel="stylesheet" href="chrome://browser/content/preferences/widgets/setting-pane.css" />
+   <link rel="stylesheet" href="chrome://browser/content/preferences/widgets/setting-control.css" />
++  <link rel="stylesheet" href="chrome://ayascell/content/settings/settings.css" />
+ 
+   <link rel="localization" href="branding/brand.ftl"/>
+   <link rel="localization" href="browser/browser.ftl"/>
+@@ -98,6 +99,7 @@
+   <script type="module" src="chrome://browser/content/preferences/widgets/update-information.mjs"></script>
+   <script type="module" src="chrome://browser/content/preferences/widgets/update-state.mjs"></script>
+   <script type="module" src="chrome://browser/content/ipprotection/bandwidth-usage.mjs"></script>
++  <script src="chrome://ayascell/content/settings/settings.js"></script>
+ </head>
+ 
+ <html:body xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
+diff --git a/browser/components/tabbrowser/content/tabbrowser.js b/browser/components/tabbrowser/content/tabbrowser.js
+index c42b1a1a8d..01cd0c887a 100644
+--- a/browser/components/tabbrowser/content/tabbrowser.js
++++ b/browser/components/tabbrowser/content/tabbrowser.js
+@@ -666,6 +666,14 @@
+         userContextId = openWindowInfo.originAttributes.userContextId;
+       }
+ 
++      if (
++        !tabArgument &&
++        userContextId == null &&
++        window.AyascellWindow?.activeContainerId
++      ) {
++        userContextId = window.AyascellWindow.activeContainerId;
++      }
++
+       let remoteTypeOptions = { window, userContextId };
+       if (triggeringRemoteType) {
+         // NOTE: We intentionally don't allow setting preferredRemoteType to
+@@ -713,7 +721,9 @@
+ 
+           // In this case we default to the privileged about process as that's
+           // the best guess we can make, and we'll likely need it eventually.
+-          remoteType = E10SUtils.PRIVILEGEDABOUT_REMOTE_TYPE;
++          remoteType = Services.prefs.getBoolPref("ayascell.newtab.enabled", true)
++            ? E10SUtils.NOT_REMOTE
++            : E10SUtils.PRIVILEGEDABOUT_REMOTE_TYPE;
+         }
+       }
+ 
+@@ -4162,6 +4172,9 @@
+       if (userContextId == null && openerTab) {
+         userContextId = openerTab.getAttribute("usercontextid") || 0;
+       }
++      if (userContextId == null && window.AyascellWindow?.activeContainerId) {
++        userContextId = window.AyascellWindow.activeContainerId;
++      }
+ 
+       if (!noInitialLabel) {
+         if (isBlankPageURL(uriString)) {
+@@ -5077,7 +5090,7 @@
+       }
+ 
+       let duplicateTabs = [];
+-      for (let tab of this.tabs) {
++      for (let tab of this.nonHiddenTabs) {
+         if (tab == aTab || tab.pinned) {
+           continue;
+         }
+@@ -5094,7 +5107,7 @@
+     }
+ 
+     getAllDuplicateTabsToClose() {
+-      let lastSeenTabs = this.tabs.toSorted(
++      let lastSeenTabs = this.nonHiddenTabs.toSorted(
+         (a, b) => b.lastSeenActive - a.lastSeenActive
+       );
+       let duplicateTabs = [];
+@@ -5838,6 +5851,9 @@
+             ? closeWindowWithLastTab
+             : !window.toolbar.visible ||
+               Services.prefs.getBoolPref("browser.tabs.closeWindowWithLastTab");
++        if (!adoptedByTab && window.toolbar.visible && window.AyascellWindow) {
++          closeWindow = false;
++        }
+ 
+         if (closeWindow) {
+           // We've already called beforeunload on all the relevant tabs if we get here,
+diff --git a/toolkit/components/extensions/Extension.sys.mjs b/toolkit/components/extensions/Extension.sys.mjs
+index c4344b8d87..43073c6de0 100644
+--- a/toolkit/components/extensions/Extension.sys.mjs
++++ b/toolkit/components/extensions/Extension.sys.mjs
+@@ -4695,6 +4695,28 @@ export class Langpack extends ExtensionData {
+       );
+     });
+ 
++    const ayascellBrandFtl = [
++      "-brand-shorter-name = AYASCELL",
++      "-brand-short-name = AYASCELL Browser",
++      "-brand-shortcut-name = AYASCELL Browser",
++      "-brand-full-name = AYASCELL Browser",
++      "-brand-product-name = AYASCELL Browser",
++      "-vendor-short-name = AYASCELL",
++      'trademarkInfo = { " " }',
++      "",
++    ].join("\n");
++    fileSources.push(
++      L10nFileSource.createMock(
++        `ayascell-brand-${langpackId}`,
++        langpackId,
++        this.startupData.languages,
++        "/ayascell/localization/{locale}/",
++        this.startupData.languages.map(locale => ({
++          path: `/ayascell/localization/${locale}/branding/brand.ftl`,
++          source: ayascellBrandFtl,
++        }))
++      )
++    );
+     L10nRegistry.getInstance().registerSources(fileSources);
+ 
+     Langpack.activeLangpackIds.add(langpackId);
+@@ -4715,6 +4737,7 @@ export class Langpack extends ExtensionData {
+     const sourcesToRemove = Object.keys(
+       this.startupData.l10nRegistrySources
+     ).map(sourceName => `${sourceName}-${this.startupData.langpackId}`);
++    sourcesToRemove.push(`ayascell-brand-${this.startupData.langpackId}`);
+     L10nRegistry.getInstance().removeSources(sourcesToRemove);
+ 
+     if (this.chromeRegistryHandle) {

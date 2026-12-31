@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' chrome: resource:; img-src 'self' chrome: resource: file: page-icon: https: data:; style-src 'self' chrome:; script-src 'self' chrome:; object-src 'none'" />
+  <title>Yeni Sekme</title>
+  <link rel="icon" href="chrome://branding/content/icon32.png" />
+  <link rel="stylesheet" href="chrome://ayascell/content/newtab/newtab.css" />
+</head>
+<body data-bg="tint">
+  <div class="nt-scrim"></div>
+
+  <main class="nt-shell">
+    <section class="nt-clock-wrap" id="nt-clock-wrap" data-style="cards">
+      <div class="nt-greeting" id="nt-greeting"></div>
+      <div class="nt-clock" id="nt-clock">
+        <span class="nt-digit-card" id="nt-clock-hh">00</span>
+        <span class="nt-digit-card" id="nt-clock-mm">00</span>
+        <span class="nt-clock-period" id="nt-clock-period"></span>
+      </div>
+      <div class="nt-date" id="nt-date"></div>
+    </section>
+
+    <header class="nt-brand">
+      <img class="nt-logo" src="chrome://branding/content/about-logo@2x.png" alt="AYASCELL Browser" width="38" height="38" />
+      <h1 class="nt-wordmark">AYASCELL <span class="nt-wordmark-accent">BROWSER</span></h1>
+    </header>
+
+    <form class="nt-search" id="nt-search-form" autocomplete="off">
+      <div class="nt-search-icon" id="nt-search-icon"></div>
+      <input class="nt-search-input" id="nt-search-input" type="text" placeholder="Web'de arayın veya adres yazın" autofocus="autofocus" />
+      <button class="nt-search-btn" id="nt-search-btn" type="submit" aria-label="Ara"></button>
+    </form>
+
+    <section class="nt-shortcuts-section" aria-label="Kısayollar">
+      <div class="nt-shortcuts" id="nt-shortcuts"></div>
+    </section>
+
+    <nav class="nt-quickbar" id="nt-quickbar">
+      <button class="nt-qb-btn" id="nt-qb-bookmarks" type="button"></button>
+      <button class="nt-qb-btn" id="nt-qb-history" type="button"></button>
+      <button class="nt-qb-btn" id="nt-qb-downloads" type="button"></button>
+      <button class="nt-qb-btn" id="nt-qb-settings" type="button"></button>
+    </nav>
+  </main>
+
+  <button class="nt-fab" id="nt-customize-toggle" type="button" title="Yeni Sekmeyi Özelleştir" aria-label="Yeni Sekmeyi Özelleştir"></button>
+
+  <aside class="nt-drawer" id="nt-drawer" hidden="hidden">
+    <div class="nt-drawer-head">
+      <h2 class="nt-drawer-title" id="nt-drawer-title">Yeni Sekme</h2>
+      <button class="nt-drawer-close" id="nt-drawer-close" type="button" aria-label="Kapat"></button>
+    </div>
+
+    <div class="nt-opt-group">
+      <span class="nt-opt-label" id="nt-lbl-bg">Arka Plan</span>
+      <select class="nt-select" id="nt-opt-bg">
+        <option value="tint">Dinamik Tema</option>
+        <option value="obsidian">Derin Gece</option>
+        <option value="aurora">Kuzey Işığı</option>
+        <option value="grid">Grafit Izgara</option>
+        <option value="image">Özel Duvar Kağıdı</option>
+      </select>
+    </div>
+
+    <div class="nt-wall-actions">
+      <button class="nt-btn" id="nt-wall-upload" type="button">Görsel Seç...</button>
+      <button class="nt-btn nt-btn-danger" id="nt-wall-remove" type="button" hidden="hidden">Kaldır</button>
+      <input type="file" id="nt-wall-file" accept="image/avif,image/bmp,image/gif,image/jpeg,image/png,image/webp" hidden="hidden" />
+    </div>
+
+    <label class="nt-toggle-row">
+      <span id="nt-lbl-clock">Saati göster</span>
+      <input type="checkbox" id="nt-opt-clock" />
+    </label>
+
+    <div class="nt-opt-group">
+      <span class="nt-opt-label" id="nt-lbl-clock-style">Saat Stili</span>
+      <select class="nt-select" id="nt-opt-clock-style">
+        <option value="cards">Geometrik Kartlar</option>
+        <option value="minimal">Minimal</option>
+      </select>
+    </div>
+
+    <div class="nt-opt-group">
+      <span class="nt-opt-label" id="nt-lbl-clock-fmt">Saat Biçimi</span>
+      <select class="nt-select" id="nt-opt-clock-fmt">
+        <option value="24">24 Saat</option>
+        <option value="12">12 Saat</option>
+      </select>
+    </div>
+
+    <label class="nt-toggle-row">
+      <span id="nt-lbl-greeting">Selamlama</span>
+      <input type="checkbox" id="nt-opt-greeting" />
+    </label>
+
+    <label class="nt-toggle-row">
+      <span id="nt-lbl-quickbar">Hızlı Erişim</span>
+      <input type="checkbox" id="nt-opt-quickbar" />
+    </label>
+
+    <button class="nt-btn nt-btn-primary" id="nt-all-settings-btn" type="button">Tüm AYASCELL Ayarları...</button>
+  </aside>
+
+  <dialog class="nt-modal" id="nt-shortcut-modal">
+    <form class="nt-modal-form" id="nt-shortcut-form" method="dialog">
+      <h2 class="nt-drawer-title" id="nt-modal-title">Kısayol Ekle</h2>
+      <label class="nt-opt-group">
+        <span class="nt-opt-label" id="nt-lbl-sc-name">Ad</span>
+        <input class="nt-input" id="nt-sc-name" type="text" maxlength="32" required="required" placeholder="GitHub" />
+      </label>
+      <label class="nt-opt-group">
+        <span class="nt-opt-label" id="nt-lbl-sc-url">URL</span>
+        <input class="nt-input" id="nt-sc-url" type="text" required="required" placeholder="https://github.com" />
+      </label>
+      <p class="nt-error" id="nt-sc-error"></p>
+      <div class="nt-modal-actions">
+        <button class="nt-btn nt-btn-danger" id="nt-sc-delete" type="button" hidden="hidden">Kaldır</button>
+        <button class="nt-btn" id="nt-sc-cancel" type="button">İptal</button>
+        <button class="nt-btn nt-btn-primary" id="nt-sc-save" type="submit">Kaydet</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="chrome://ayascell/content/newtab/newtab.js"></script>
+</body>
+</html>

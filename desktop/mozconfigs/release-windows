@@ -1,0 +1,9 @@
+# Full native CI build for Windows x64, cross-compiled on Linux.
+. "$AYASCELL_DESKTOP/mozconfigs/release-base"
+
+ac_add_options --enable-bootstrap
+ac_add_options --target=x86_64-pc-windows-msvc
+ac_add_options --with-app-name=ayascell
+ac_add_options --disable-debug-symbols
+
+export WINEDEBUG=-all

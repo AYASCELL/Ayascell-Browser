@@ -1,0 +1,39 @@
+app-id: org.ayascell.Browser
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+base: org.mozilla.firefox.BaseApp
+base-version: '24.08'
+command: ayascell-browser
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  - --device=dri
+  - --filesystem=xdg-download:rw
+  - --talk-name=org.freedesktop.Notifications
+  - --own-name=org.mpris.MediaPlayer2.ayascell.*
+  - --persist=.ayascell
+modules:
+  - name: ayascell-browser
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/lib/ayascell-browser /app/bin /app/share/applications /app/share/icons/hicolor/256x256/apps
+      - cp -a ayascell-browser/* /app/lib/ayascell-browser/
+      - install -Dm644 ayascell-browser.desktop /app/share/applications/org.ayascell.Browser.desktop
+      - install -Dm644 default256.png /app/share/icons/hicolor/256x256/apps/ayascell-browser.png
+      - install -Dm644 flatpak-policies.json /app/lib/ayascell-browser/distribution/policies.json
+      - ln -s /app/lib/ayascell-browser/ayascell /app/bin/ayascell-browser
+    sources:
+      # Placeholder archive source — filled during Stage 7 CI release build.
+      - type: dir
+        path: dist-linux-placeholder
+      - type: file
+        path: ayascell-browser.desktop
+      - type: file
+        path: ../../../changes/browser/branding/ayascell/default256.png
+      - type: file
+        path: ../../../changes/browser/app/distribution/policies.json
+        dest-filename: flatpak-policies.json
