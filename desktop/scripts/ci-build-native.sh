@@ -78,6 +78,33 @@ if [ -z "$app_dir" ]; then
   exit 1
 fi
 
+if [ "$target" = "windows" ]; then
+  python3 - "$app_dir" "$dist_out" <<'EOF'
+import glob
+import os
+import sys
+import zipfile
+
+app_dir, dist_out = sys.argv[1:3]
+required = ("vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll", "msvcp140_atomic_wait.dll")
+
+missing = [name for name in required if not os.path.isfile(os.path.join(app_dir, name))]
+if missing:
+    raise SystemExit(f"Missing MSVC runtime DLLs in {app_dir}: {', '.join(missing)}")
+
+zips = sorted(glob.glob(os.path.join(dist_out, "*.win64.zip")))
+if not zips:
+    raise SystemExit(f"No .win64.zip found in {dist_out}")
+with zipfile.ZipFile(zips[0]) as archive:
+    names = {os.path.basename(name).lower() for name in archive.namelist()}
+missing = [name for name in required if name.lower() not in names]
+if missing:
+    raise SystemExit(f"Missing MSVC runtime DLLs in {os.path.basename(zips[0])}: {', '.join(missing)}")
+
+print("MSVC runtime DLLs verified in app dir and zip:", ", ".join(required))
+EOF
+fi
+
 display_ver="$(tr -d '[:space:]' < "$desktop_dir/VERSION")"
 source_sha="$(git -C "$repo_dir" rev-parse --verify HEAD)"
 python3 - "$app_dir/application.ini" "$display_ver" "$source_sha" "$app_dir" <<'EOF' > "$dist_out/BUILD_INFO"
