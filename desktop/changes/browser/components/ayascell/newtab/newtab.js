@@ -14,6 +14,9 @@
   const PREF_SHOW_GREETING = "ayascell.newtab.showGreeting";
   const PREF_SHOW_QUICKBAR = "ayascell.newtab.showQuickBar";
   const PREF_SHORTCUTS = "ayascell.newtab.shortcuts";
+  const PREF_SEARCH_SUGGEST = "browser.search.suggest.enabled";
+  const PREF_URLBAR_SUGGEST = "browser.urlbar.suggest.searches";
+  const MAX_SUGGESTIONS = 10;
 
   const { AyascellTheme } = ChromeUtils.importESModule(
     "resource:///modules/ayascell/AyascellTheme.sys.mjs"
@@ -23,6 +26,15 @@
   );
   const { AyascellWorkspaces } = ChromeUtils.importESModule(
     "resource:///modules/ayascell/AyascellWorkspaces.sys.mjs"
+  );
+  const { SearchSuggestionController } = ChromeUtils.importESModule(
+    "moz-src:///toolkit/components/search/SearchSuggestionController.sys.mjs"
+  );
+  const { SearchService } = ChromeUtils.importESModule(
+    "moz-src:///toolkit/components/search/SearchService.sys.mjs"
+  );
+  const { PrivateBrowsingUtils } = ChromeUtils.importESModule(
+    "resource://gre/modules/PrivateBrowsingUtils.sys.mjs"
   );
 
   const ICONS = {
@@ -170,6 +182,185 @@
   let shortcuts = loadShortcuts();
   let editingId = null;
 
+  const suggestionController = new SearchSuggestionController();
+  let suggestionItems = [];
+  let suggestionIndex = -1;
+  let suggestionTimer = null;
+  let suggestionSeq = 0;
+
+  function suggestionsAllowed() {
+    return (
+      Services.prefs.getBoolPref(PREF_SEARCH_SUGGEST, true) &&
+      Services.prefs.getBoolPref(PREF_URLBAR_SUGGEST, true)
+    );
+  }
+
+  function isPrivateTab() {
+    try {
+      const win = getChromeWin();
+      return Boolean(win && PrivateBrowsingUtils.isWindowPrivate(win));
+    } catch {
+      return false;
+    }
+  }
+
+  function hideSuggestions() {
+    suggestionItems = [];
+    suggestionIndex = -1;
+    const list = $("nt-suggestions");
+    list.replaceChildren();
+    list.hidden = true;
+    $("nt-search-input").setAttribute("aria-expanded", "false");
+  }
+
+  function renderSuggestions() {
+    const list = $("nt-suggestions");
+    list.replaceChildren();
+    if (!suggestionItems.length) {
+      list.hidden = true;
+      $("nt-search-input").setAttribute("aria-expanded", "false");
+      return;
+    }
+    const query = $("nt-search-input").value.trim().toLowerCase();
+    for (let i = 0; i < suggestionItems.length; i++) {
+      const value = suggestionItems[i];
+      const item = document.createElement("li");
+      item.className = "nt-suggestion";
+      item.setAttribute("role", "option");
+      item.setAttribute("aria-selected", "false");
+      item.dataset.index = String(i);
+
+      const icon = document.createElement("span");
+      icon.className = "nt-suggestion-icon";
+      icon.append(svg("search"));
+
+      const text = document.createElement("span");
+      text.className = "nt-suggestion-text";
+      if (query && value.toLowerCase().startsWith(query)) {
+        const match = document.createElement("strong");
+        match.textContent = value.slice(0, query.length);
+        text.append(match, document.createTextNode(value.slice(query.length)));
+      } else {
+        text.textContent = value;
+      }
+
+      item.append(icon, text);
+      item.addEventListener("mousedown", ev => {
+        ev.preventDefault();
+        chooseSuggestion(Number(item.dataset.index));
+      });
+      list.append(item);
+    }
+    list.hidden = false;
+    $("nt-search-input").setAttribute("aria-expanded", "true");
+  }
+
+  function updateSuggestionActive(step) {
+    if (!suggestionItems.length) {
+      return;
+    }
+    const max = suggestionItems.length - 1;
+    if (suggestionIndex < 0) {
+      suggestionIndex = step > 0 ? 0 : max;
+    } else {
+      suggestionIndex = Math.max(0, Math.min(max, suggestionIndex + step));
+    }
+    const nodes = $("nt-suggestions").children;
+    for (let i = 0; i < nodes.length; i++) {
+      const active = i === suggestionIndex;
+      nodes[i].classList.toggle("nt-suggestion-active", active);
+      nodes[i].setAttribute("aria-selected", active ? "true" : "false");
+      if (active) {
+        nodes[i].scrollIntoView({ block: "nearest" });
+      }
+    }
+  }
+
+  async function fetchSuggestions(query) {
+    const seq = ++suggestionSeq;
+    if (!query || !suggestionsAllowed()) {
+      suggestionController.stop();
+      hideSuggestions();
+      return;
+    }
+    let engine = null;
+    try {
+      await SearchService.init();
+      engine = SearchService.defaultEngine;
+      if (!engine) {
+        engine = await SearchService.getDefault();
+      }
+    } catch {
+      return;
+    }
+    if (!engine || seq !== suggestionSeq) {
+      return;
+    }
+    let result = null;
+    try {
+      result = await suggestionController.fetch({
+        searchString: query,
+        inPrivateBrowsing: isPrivateTab(),
+        engine,
+        maxLocalResults: 4,
+        maxRemoteResults: 8,
+      });
+    } catch {
+      result = null;
+    }
+    if (seq !== suggestionSeq) {
+      return;
+    }
+    if (!result) {
+      hideSuggestions();
+      return;
+    }
+    const seen = new Set();
+    const values = [];
+    for (const entry of [...(result.local || []), ...(result.remote || [])]) {
+      const value = entry?.value;
+      if (!value || seen.has(value)) {
+        continue;
+      }
+      seen.add(value);
+      values.push(value);
+      if (values.length >= MAX_SUGGESTIONS) {
+        break;
+      }
+    }
+    suggestionItems = values;
+    suggestionIndex = -1;
+    renderSuggestions();
+  }
+
+  function submitSearch(raw) {
+    const q = String(raw || "").trim();
+    if (!q) {
+      return;
+    }
+    clearTimeout(suggestionTimer);
+    suggestionController.stop();
+    suggestionSeq++;
+    hideSuggestions();
+    const win = getChromeWin();
+    if (win?.gURLBar) {
+      win.gURLBar.value = q;
+      win.gURLBar.setResultForCurrentValue?.(null);
+      win.gURLBar.handleCommand();
+      return;
+    }
+    window.location.href = `https://duckduckgo.com/?q=${encodeURIComponent(q)}`;
+  }
+
+  function chooseSuggestion(index) {
+    const value = suggestionItems[index];
+    if (!value) {
+      return;
+    }
+    $("nt-search-input").value = value;
+    submitSearch(value);
+  }
+
   function applyTheme() {
     AyascellTheme.applyToDocument(document, activeWorkspaceColor());
     const bg = Services.prefs.getStringPref(PREF_BG, "tint");
@@ -198,6 +389,10 @@
     $("nt-search-input").placeholder = en
       ? "Search the web or enter an address"
       : "Web'de arayın veya adres yazın";
+    $("nt-suggestions").setAttribute(
+      "aria-label",
+      en ? "Search suggestions" : "Arama önerileri"
+    );
     $("nt-drawer-title").textContent = t("settingsTabNewtab");
     $("nt-lbl-bg").textContent = t("newtabBgLabel");
     $("nt-opt-bg").options[0].textContent = t("newtabBgTint");
@@ -209,7 +404,7 @@
     $("nt-wall-remove").textContent = t("wallpaperRemoveBtn");
     $("nt-lbl-clock").textContent = t("newtabShowClockLabel");
     $("nt-lbl-clock-style").textContent = t("newtabClockStyleLabel");
-    $("nt-opt-clock-style").options[0].textContent = t("newtabClockCards");
+    $("nt-opt-clock-style").options[0].textContent = t("newtabClockBoxed");
     $("nt-opt-clock-style").options[1].textContent = t("newtabClockMinimal");
     $("nt-lbl-clock-fmt").textContent = t("newtabClockFormatLabel");
     $("nt-opt-clock-fmt").options[0].textContent = t("newtabClock24");
@@ -243,21 +438,19 @@
 
   function updateClock() {
     const showClock = Services.prefs.getBoolPref(PREF_SHOW_CLOCK, true);
-    const clockStyle = Services.prefs.getStringPref(PREF_CLOCK_STYLE, "cards");
+    const rawStyle = Services.prefs.getStringPref(PREF_CLOCK_STYLE, "minimal");
+    const clockStyle = rawStyle === "boxed" ? "boxed" : "minimal";
     const clockFmt = Services.prefs.getStringPref(PREF_CLOCK_FORMAT, "24");
     const showGreeting = Services.prefs.getBoolPref(PREF_SHOW_GREETING, true);
     const showQuickBar = Services.prefs.getBoolPref(PREF_SHOW_QUICKBAR, true);
 
     $("nt-clock-wrap").hidden = !showClock;
-    $("nt-clock-wrap").setAttribute(
-      "data-style",
-      clockStyle === "minimal" ? "minimal" : "cards"
-    );
+    $("nt-clock-wrap").setAttribute("data-style", clockStyle);
     $("nt-quickbar").hidden = !showQuickBar;
     $("nt-greeting").hidden = !showGreeting;
 
     $("nt-opt-clock").checked = showClock;
-    $("nt-opt-clock-style").value = clockStyle === "minimal" ? "minimal" : "cards";
+    $("nt-opt-clock-style").value = clockStyle;
     $("nt-opt-clock-fmt").value = clockFmt === "12" ? "12" : "24";
     $("nt-opt-greeting").checked = showGreeting;
     $("nt-opt-quickbar").checked = showQuickBar;
@@ -390,18 +583,59 @@
   // Events — always unified with Firefox's default search engine via gURLBar
   $("nt-search-form").addEventListener("submit", ev => {
     ev.preventDefault();
+    submitSearch($("nt-search-input").value);
+  });
+
+  $("nt-search-input").addEventListener("input", () => {
+    clearTimeout(suggestionTimer);
+    suggestionSeq++;
     const q = $("nt-search-input").value.trim();
-    if (!q) {
+    if (!q || !suggestionsAllowed()) {
+      suggestionController.stop();
+      hideSuggestions();
       return;
     }
-    const win = getChromeWin();
-    if (win?.gURLBar) {
-      win.gURLBar.value = q;
-      win.gURLBar.setResultForCurrentValue?.(null);
-      win.gURLBar.handleCommand();
+    suggestionTimer = setTimeout(() => fetchSuggestions(q), 120);
+  });
+
+  $("nt-search-input").addEventListener("keydown", ev => {
+    if (ev.key === "ArrowDown") {
+      if (suggestionItems.length) {
+        ev.preventDefault();
+        updateSuggestionActive(1);
+      }
       return;
     }
-    window.location.href = `https://duckduckgo.com/?q=${encodeURIComponent(q)}`;
+    if (ev.key === "ArrowUp") {
+      if (suggestionItems.length) {
+        ev.preventDefault();
+        updateSuggestionActive(-1);
+      }
+      return;
+    }
+    if (
+      ev.key === "Enter" &&
+      suggestionIndex >= 0 &&
+      suggestionItems[suggestionIndex]
+    ) {
+      ev.preventDefault();
+      chooseSuggestion(suggestionIndex);
+      return;
+    }
+    if (ev.key === "Escape") {
+      clearTimeout(suggestionTimer);
+      suggestionController.stop();
+      suggestionSeq++;
+      hideSuggestions();
+    }
+  });
+
+  $("nt-search-input").addEventListener("blur", () => {
+    setTimeout(() => {
+      if (document.activeElement !== $("nt-search-input")) {
+        hideSuggestions();
+      }
+    }, 120);
   });
 
   $("nt-customize-toggle").addEventListener("click", ev => {
@@ -535,6 +769,8 @@
     PREF_SHOW_GREETING,
     PREF_SHOW_QUICKBAR,
     PREF_SHORTCUTS,
+    PREF_SEARCH_SUGGEST,
+    PREF_URLBAR_SUGGEST,
   ];
 
   const obs = {
@@ -549,6 +785,18 @@
         } else if (data === PREF_SHORTCUTS) {
           shortcuts = loadShortcuts();
           renderShortcuts();
+        } else if (data === PREF_SEARCH_SUGGEST || data === PREF_URLBAR_SUGGEST) {
+          clearTimeout(suggestionTimer);
+          suggestionController.stop();
+          suggestionSeq++;
+          if (!suggestionsAllowed()) {
+            hideSuggestions();
+          } else {
+            const q = $("nt-search-input").value.trim();
+            if (q) {
+              fetchSuggestions(q);
+            }
+          }
         } else if (data === PREF_BG || data === PREF_BG_IMAGE) {
           applyTheme();
         } else {
@@ -583,6 +831,8 @@
 
   window.addEventListener("unload", () => {
     clearClockTimer();
+    clearTimeout(suggestionTimer);
+    suggestionController.stop();
     Services.obs.removeObserver(obs, AyascellTheme.TOPIC);
     for (const p of WATCHED_PREFS) {
       Services.prefs.removeObserver(p, obs);
@@ -592,6 +842,10 @@
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       clearClockTimer();
+      clearTimeout(suggestionTimer);
+      suggestionController.stop();
+      suggestionSeq++;
+      hideSuggestions();
       document.documentElement.setAttribute("data-ay-sleeping", "true");
       document.documentElement.style.removeProperty("--nt-wallpaper");
       const drawer = $("nt-drawer");

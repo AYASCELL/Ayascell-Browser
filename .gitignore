@@ -4,7 +4,7 @@ research/upstream/
 # External Firefox / Gecko engine checkouts & build objects
 engine/
 mozilla-unified/
-firefox/
+/firefox/
 obj-*/
 
 # Build & packaging outputs

@@ -6,7 +6,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' chrome: resource:; img-src 'self' chrome: resource: file: page-icon: https: data:; style-src 'self' chrome:; script-src 'self' chrome:; object-src 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' chrome: resource:; connect-src https:; img-src 'self' chrome: resource: file: page-icon: https: data:; style-src 'self' chrome:; script-src 'self' chrome:; object-src 'none'" />
   <title>Yeni Sekme</title>
   <link rel="icon" href="chrome://branding/content/icon32.png" />
   <link rel="stylesheet" href="chrome://ayascell/content/newtab/newtab.css" />
@@ -15,14 +15,17 @@
   <div class="nt-scrim"></div>
 
   <main class="nt-shell">
-    <section class="nt-clock-wrap" id="nt-clock-wrap" data-style="cards">
+    <section class="nt-clock-wrap" id="nt-clock-wrap" data-style="minimal">
       <div class="nt-greeting" id="nt-greeting"></div>
       <div class="nt-clock" id="nt-clock">
-        <span class="nt-digit-card" id="nt-clock-hh">00</span>
-        <span class="nt-digit-card" id="nt-clock-mm">00</span>
-        <span class="nt-clock-period" id="nt-clock-period"></span>
+        <div class="nt-clock-face">
+          <span class="nt-digit-card" id="nt-clock-hh">00</span>
+          <span class="nt-clock-colon" aria-hidden="true">:</span>
+          <span class="nt-digit-card" id="nt-clock-mm">00</span>
+          <span class="nt-clock-period" id="nt-clock-period"></span>
+        </div>
+        <div class="nt-date" id="nt-date"></div>
       </div>
-      <div class="nt-date" id="nt-date"></div>
     </section>
 
     <header class="nt-brand">
@@ -30,11 +33,14 @@
       <h1 class="nt-wordmark">AYASCELL <span class="nt-wordmark-accent">BROWSER</span></h1>
     </header>
 
-    <form class="nt-search" id="nt-search-form" autocomplete="off">
-      <div class="nt-search-icon" id="nt-search-icon"></div>
-      <input class="nt-search-input" id="nt-search-input" type="text" placeholder="Web'de arayın veya adres yazın" autofocus="autofocus" />
-      <button class="nt-search-btn" id="nt-search-btn" type="submit" aria-label="Ara"></button>
-    </form>
+    <div class="nt-search-wrap">
+      <form class="nt-search" id="nt-search-form" autocomplete="off" role="search">
+        <div class="nt-search-icon" id="nt-search-icon"></div>
+        <input class="nt-search-input" id="nt-search-input" type="text" placeholder="Web'de arayın veya adres yazın" autofocus="autofocus" role="combobox" aria-autocomplete="list" aria-controls="nt-suggestions" aria-expanded="false" />
+        <button class="nt-search-btn" id="nt-search-btn" type="submit" aria-label="Ara"></button>
+      </form>
+      <ul class="nt-suggestions" id="nt-suggestions" role="listbox" aria-label="Arama önerileri" hidden="hidden"></ul>
+    </div>
 
     <section class="nt-shortcuts-section" aria-label="Kısayollar">
       <div class="nt-shortcuts" id="nt-shortcuts"></div>
@@ -81,7 +87,7 @@
     <div class="nt-opt-group">
       <span class="nt-opt-label" id="nt-lbl-clock-style">Saat Stili</span>
       <select class="nt-select" id="nt-opt-clock-style">
-        <option value="cards">Geometrik Kartlar</option>
+        <option value="boxed">Kutulu</option>
         <option value="minimal">Minimal</option>
       </select>
     </div>

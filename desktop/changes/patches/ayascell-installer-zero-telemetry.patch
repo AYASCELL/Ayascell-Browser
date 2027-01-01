@@ -1,0 +1,74 @@
+diff --git a/browser/installer/windows/nsis/defines.nsi.in b/browser/installer/windows/nsis/defines.nsi.in
+index a9bf2d67ce..d97e811475 100644
+--- a/browser/installer/windows/nsis/defines.nsi.in
++++ b/browser/installer/windows/nsis/defines.nsi.in
+@@ -147,7 +147,7 @@ VIAddVersionKey "ProductVersion"  "${AppVersion}"
+ !define APPROXIMATE_REQUIRED_SPACE_MB "145"
+ 
+ # Constants for parts of the telemetry submission URL
+-!define TELEMETRY_BASE_URL https://incoming.telemetry.mozilla.org/submit
++!define TELEMETRY_BASE_URL ""
+ !define TELEMETRY_NAMESPACE firefox-installer
+ !define TELEMETRY_INSTALL_PING_VERSION 1
+ !define TELEMETRY_INSTALL_PING_DOCTYPE install
+diff --git a/browser/installer/windows/nsis/telemetry.nsh b/browser/installer/windows/nsis/telemetry.nsh
+index 6866053b86..96542f7250 100644
+--- a/browser/installer/windows/nsis/telemetry.nsh
++++ b/browser/installer/windows/nsis/telemetry.nsh
+@@ -46,11 +46,9 @@ FunctionEnd
+ ; not used. It also isn't directly tested, since it sends the HTTP request;
+ ; prefer putting logic into a Prepare...Ping function.
+ Function SendTelemetryPing
+-  Call PrepareTelemetryPing
+-
+-  ; Send the ping request. This call will block until a response is received,
+-  ; but we shouldn't have any windows still open, so we won't jank anything.
+-  nsJSON::Set /http ping
++  ; AYASCELL Browser: installer telemetry is disabled; no ping is sent.
++  Pop $0
++  Return
+ FunctionEnd
+ 
+ ; Fills in the telemetry ping with baseline values common to the full and stub
+diff --git a/browser/installer/windows/nsis/uninstaller.nsi b/browser/installer/windows/nsis/uninstaller.nsi
+index becbb0f70c..08077513d1 100755
+--- a/browser/installer/windows/nsis/uninstaller.nsi
++++ b/browser/installer/windows/nsis/uninstaller.nsi
+@@ -150,10 +150,10 @@ OutFile "helper.exe"
+ !endif
+ ShowUnInstDetails nevershow
+ 
+-!define URLUninstallSurvey "https://qsurvey.mozilla.com/s3/FF-Desktop-Post-Uninstall?channel=${UpdateChannel}&version=${AppVersion}&osversion="
++!define URLUninstallSurvey "https://github.com/AYASCELL/Ayascell-Browser/issues"
+ 
+ ; Support for the profile refresh feature
+-!define URLProfileRefreshHelp "https://support.mozilla.org/kb/refresh-firefox-reset-add-ons-and-settings"
++!define URLProfileRefreshHelp "https://github.com/AYASCELL/Ayascell-Browser/issues"
+ 
+ ; Arguments to add to the command line when launching FileMainEXE for profile refresh
+ !define ArgsProfileRefresh "-reset-profile -migration -uninstaller-profile-refresh"
+@@ -988,13 +988,8 @@ Function un.preConfirm
+ FunctionEnd
+ 
+ Function un.onUninstSuccess
+-  ; Send a ping at un.onGUIEnd, to avoid freezing the GUI.
+-  StrCpy $ShouldSendPing "1"
+-
+-  ${If} ${Silent}
+-    ; If this is a silent uninstall then un.onGUIEnd doesn't run, so do it now.
+-    Call un.SendUninstallPing
+-  ${EndIf}
++  ; AYASCELL Browser: uninstall telemetry is disabled; no ping is sent.
++  StrCpy $ShouldSendPing "0"
+ FunctionEnd
+ 
+ Function un.preFinish
+@@ -1121,7 +1116,7 @@ Function un.onGUIEnd
+     ${WinVerGetMinor} $1
+     ${WinVerGetBuild} $2
+     ${WinVerGetServicePackLevel} $3
+-    StrCpy $R1 "${URLUninstallSurvey}$0.$1.$2.$3"
++    StrCpy $R1 "${URLUninstallSurvey}"
+ 
+     ; We can't just open the URL normally because we are most likely running
+     ; elevated without an unelevated process to redirect through, and we're

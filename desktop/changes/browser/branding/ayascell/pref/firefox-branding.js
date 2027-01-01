@@ -87,6 +87,28 @@ pref("browser.discovery.enabled", false);
 pref("browser.ipProtection.enabled", false);
 pref("datareporting.usage.uploadEnabled", false);
 pref("app.normandy.enabled", false);
+pref("app.normandy.api_url", "");
+pref("nimbus.rollouts.enabled", false);
+pref("toolkit.telemetry.server", "data:,");
+pref("browser.region.network.url", "");
+pref("captivedetect.canonicalURL", "");
+pref("network.captive-portal-service.enabled", false);
+pref("network.connectivity-service.enabled", false);
+pref("browser.safebrowsing.downloads.remote.enabled", false);
+pref("browser.search.update", false);
+// Search suggestions stay enabled like a normal browser; only Mozilla-side engine updates are off above.
+pref("browser.search.suggest.enabled", true);
+pref("browser.urlbar.suggest.searches", true);
+// Disable built-in AI features; on-device translations remain available.
+pref("browser.ai.control.default", "blocked");
+pref("browser.ai.control.translations", "available");
+pref("browser.ml.enable", false);
+pref("browser.ml.chat.enabled", false);
+pref("browser.ml.chat.menu", false);
+pref("browser.ml.chat.page", false);
+pref("browser.ml.chat.shortcuts", false);
+pref("browser.ml.linkPreview.enabled", false);
+pref("browser.tabs.groups.smart.enabled", false);
 pref("browser.newtabpage.activity-stream.feeds.section.topstories", false);
 pref("browser.newtabpage.activity-stream.showSponsored", false);
 pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);

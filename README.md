@@ -8,7 +8,7 @@
   <a href="https://github.com/AYASCELL/Ayascell-Browser/actions/workflows/desktop-ci.yml"><img src="https://github.com/AYASCELL/Ayascell-Browser/actions/workflows/desktop-ci.yml/badge.svg" alt="Desktop CI" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MPL--2.0-orange.svg" alt="MPL-2.0 License" /></a>
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-2b2b2b.svg" alt="Windows and Linux" />
-  <img src="https://img.shields.io/badge/version-v0.1.0.1-FF6B1A.svg" alt="Version v0.1.0.1" />
+  <img src="https://img.shields.io/badge/version-v0.1.0.2-FF6B1A.svg" alt="Version v0.1.0.2" />
 </p>
 
 <p align="center">

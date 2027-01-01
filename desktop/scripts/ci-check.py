@@ -287,9 +287,53 @@ def check_native_release_assets() -> tuple[str, str]:
         if not p.is_file() or p.stat().st_size == 0:
             problems.append(f"missing or empty branding/{name}")
 
+    nsis_ico = (
+        ROOT / "desktop" / "changes" / "toolkit" / "mozapps" / "installer" / "windows" / "nsis" / "setup.ico"
+    )
+    if not nsis_ico.is_file() or nsis_ico.stat().st_size == 0:
+        problems.append("missing or empty toolkit/mozapps/installer/windows/nsis/setup.ico overlay")
+    elif nsis_ico.read_bytes()[:4] != b"\x00\x00\x01\x00":
+        problems.append("setup.ico overlay is not a valid ICO file")
+
+    sfx_overlay = (
+        ROOT / "desktop" / "changes" / "other-licenses" / "7zstub" / "firefox" / "7zSD.Win32.sfx"
+    )
+    if not sfx_overlay.is_file() or sfx_overlay.stat().st_size == 0:
+        problems.append("missing or empty other-licenses/7zstub/firefox/7zSD.Win32.sfx overlay")
+    else:
+        sfx_bytes = sfx_overlay.read_bytes()
+        if not sfx_bytes.startswith(b"MZ"):
+            problems.append("7zSD.Win32.sfx overlay is not a PE executable")
+        elif "AYASCELL Browser".encode("utf-16-le") not in sfx_bytes:
+            problems.append("7zSD.Win32.sfx overlay has no AYASCELL version branding")
+        elif ver_file.is_file():
+            expected_version = ver_file.read_text(encoding="utf-8").strip()
+            if expected_version.encode("utf-16-le") not in sfx_bytes:
+                problems.append(
+                    f"7zSD.Win32.sfx overlay version metadata does not match desktop/VERSION '{expected_version}'"
+                )
+
+    locale_overlay = (
+        ROOT / "desktop" / "changes" / "browser" / "locales" / "en-US" / "installer" / "custom.properties"
+    )
+    if (
+        not locale_overlay.is_file()
+        or "Tell AYASCELL" not in locale_overlay.read_text(encoding="utf-8", errors="replace")
+    ):
+        problems.append("missing AYASCELL installer custom.properties overlay")
+
+    telemetry_patch = (
+        ROOT / "desktop" / "changes" / "patches" / "ayascell-installer-zero-telemetry.patch"
+    )
+    if (
+        not telemetry_patch.is_file()
+        or "SendTelemetryPing" not in telemetry_patch.read_text(encoding="utf-8", errors="replace")
+    ):
+        problems.append("missing ayascell-installer-zero-telemetry.patch")
+
     if problems:
         return "FAIL", "; ".join(problems)
-    return "PASS", "version_display, native patch, DER certs, NSIS/stub branding ok"
+    return "PASS", "version_display, native patch, DER certs, NSIS/stub branding, installer setup.ico/SFX/locale ok"
 
 
 CHECKS: list[tuple[str, Callable[[], tuple[str, str]]]] = [

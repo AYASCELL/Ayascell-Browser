@@ -6,10 +6,10 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (4-part version, e.g. v0.1.0.1)"
+        description: "Release tag (4-part version, e.g. v0.1.0.2)"
         required: true
         type: string
-        default: "v0.1.0.1"
+        default: "v0.1.0.2"
       draft:
         description: "Create the GitHub Release as a draft"
         required: true
@@ -444,3 +444,17 @@ jobs:
             --title "AYASCELL Browser ${VERSION}" \
             --notes-file release-notes.md \
             --target "$GITHUB_SHA"
+
+      - name: Publish update manifests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ needs.validate.outputs.tag }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_DRAFT: ${{ inputs.draft }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$INPUT_DRAFT" != "true" ]; then
+            gh workflow run publish-updates.yml --repo "$REPO" --ref main -f "tag=$TAG"
+            echo "Triggered publish-updates workflow for $TAG"
+          fi

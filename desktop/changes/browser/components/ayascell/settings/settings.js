@@ -463,9 +463,10 @@
     const styleBlock = h("div", { class: "ay-pref-block" });
     styleBlock.append(h("span", { class: "ay-pref-label" }, t("newtabClockStyleLabel")));
     const styleSeg = h("div", { class: "ay-pref-seg ay-pref-seg-2" });
-    const curStyle = Services.prefs.getStringPref(PREF_NT_CLOCK_STYLE, "cards");
+    const rawStyle = Services.prefs.getStringPref(PREF_NT_CLOCK_STYLE, "minimal");
+    const curStyle = rawStyle === "boxed" ? "boxed" : "minimal";
     for (const [val, labelKey] of [
-      ["cards", "newtabClockCards"],
+      ["boxed", "newtabClockBoxed"],
       ["minimal", "newtabClockMinimal"],
     ]) {
       const btn = h(
