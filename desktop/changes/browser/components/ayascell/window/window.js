@@ -718,6 +718,21 @@
       } catch (ex) {
         console.error("AYASCELL: Failed to init TabDrag:", ex);
       }
+      try {
+        const { AyascellAppImageUpdate } = ChromeUtils.importESModule(
+          "resource:///modules/ayascell/AyascellAppImageUpdate.sys.mjs"
+        );
+        if (AyascellAppImageUpdate.isAppImage()) {
+          AyascellAppImageUpdate.init();
+          this._appImageUpdateMod = AyascellAppImageUpdate;
+          this._appImageUpdateListener = snapshot =>
+            this._onAppImageUpdateState(snapshot);
+          AyascellAppImageUpdate.addListener(this._appImageUpdateListener);
+          this._onAppImageUpdateState(AyascellAppImageUpdate.getState());
+        }
+      } catch (ex) {
+        console.error("AYASCELL: Failed to init AppImage update UI:", ex);
+      }
       this.loadProfiles().catch(ex =>
         console.error("AYASCELL: Failed to load profiles:", ex)
       );
@@ -725,6 +740,179 @@
 
     t(key, vars = null) {
       return this._i18n.t(key, vars);
+    },
+
+    _onAppImageUpdateState(state) {
+      let snapshot =
+        state || this._appImageUpdateMod?.getState?.() || {};
+      this._appImageNotifyQueue = (
+        this._appImageNotifyQueue || Promise.resolve()
+      )
+        .then(() => this._applyAppImageUpdateNotification(snapshot))
+        .catch(ex =>
+          console.error("AYASCELL: AppImage update notification failed:", ex)
+        );
+    },
+
+    _appImageErrorText(state) {
+      const keys = {
+        network: "appImageUpdateErrNetwork",
+        download: "appImageUpdateErrDownload",
+        verify: "appImageUpdateErrVerify",
+        write: "appImageUpdateErrWrite",
+      };
+      return this.t(keys[state.errorCode] || "appImageUpdateErrGeneric");
+    },
+
+    _appImageNotificationText(state) {
+      switch (state.status) {
+        case "available":
+          return this.t("appImageUpdateNotifyAvailable", {
+            version: state.latestVersion || "",
+          });
+        case "downloading": {
+          const total = Number(state.total) || 0;
+          const percent = total
+            ? Math.min(
+                100,
+                Math.round(((Number(state.progress) || 0) * 100) / total)
+              )
+            : 0;
+          return this.t("appImageUpdateDownloading", { percent });
+        }
+        case "ready":
+          return this.t("appImageUpdateReady", {
+            version: state.latestVersion || state.currentVersion || "",
+          });
+        case "error":
+          return this._appImageErrorText(state);
+        default:
+          return "";
+      }
+    },
+
+    _appImageNotificationButtons(mode, state) {
+      const mod = this._appImageUpdateMod;
+      const settingsBtn = {
+        label: this.t("appImageUpdateOpenSettingsBtn"),
+        callback: () => {
+          try {
+            window.openPreferences("paneAbout");
+          } catch (ex) {
+            console.error("AYASCELL: Could not open update settings:", ex);
+          }
+          return true;
+        },
+      };
+      if (mode === "available") {
+        return [
+          {
+            label: this.t("appImageUpdateDownloadBtn"),
+            primary: true,
+            callback: () => {
+              mod?.downloadAndInstall();
+              return true;
+            },
+          },
+          settingsBtn,
+        ];
+      }
+      if (mode === "ready") {
+        return [
+          {
+            label: this.t("appImageUpdateRestartBtn"),
+            primary: true,
+            callback: () => {
+              mod?.restartAndApply();
+              return true;
+            },
+          },
+          settingsBtn,
+        ];
+      }
+      if (mode === "error") {
+        const buttons = [];
+        if (state.assetURL) {
+          buttons.push({
+            label: this.t("appImageUpdateRetryBtn"),
+            primary: true,
+            callback: () => {
+              mod?.downloadAndInstall();
+              return true;
+            },
+          });
+        }
+        buttons.push(settingsBtn);
+        return buttons;
+      }
+      return [];
+    },
+
+    async _applyAppImageUpdateNotification(state) {
+      const box = window.gNotificationBox;
+      if (!box) {
+        return;
+      }
+      const status = state.status || "idle";
+      let mode = "";
+      if (
+        status === "available" ||
+        status === "downloading" ||
+        status === "ready"
+      ) {
+        mode = status;
+        this._appImageHadUpdateNotice = true;
+      } else if (status === "error" && this._appImageHadUpdateNotice) {
+        mode = "error";
+      }
+      const existing = box.getNotificationWithValue(
+        "ayascell-appimage-update"
+      );
+      if (!mode) {
+        if (status === "idle" || status === "up-to-date") {
+          this._appImageHadUpdateNotice = false;
+          this._appImageNotifyDismissed = "";
+        }
+        if (existing) {
+          existing.close();
+        }
+        this._appImageNotifyMode = "";
+        return;
+      }
+      if (this._appImageNotifyDismissed === mode) {
+        return;
+      }
+      const label = this._appImageNotificationText(state);
+      if (this._appImageNotifyMode === mode && existing) {
+        existing.label = label;
+        existing.setAttribute("data-ay-mode", mode);
+        return;
+      }
+      if (existing) {
+        existing.close();
+      }
+      this._appImageNotifyMode = mode;
+      try {
+        const notification = await box.appendNotification(
+          "ayascell-appimage-update",
+          {
+            priority: box.PRIORITY_INFO_MEDIUM,
+            label,
+            eventCallback: reason => {
+              if (reason === "dismissed") {
+                this._appImageNotifyDismissed = mode;
+                if (this._appImageNotifyMode === mode) {
+                  this._appImageNotifyMode = "";
+                }
+              }
+            },
+          },
+          this._appImageNotificationButtons(mode, state)
+        );
+        notification?.setAttribute("data-ay-mode", mode);
+      } catch (ex) {
+        console.warn("AYASCELL: AppImage update notification failed:", ex);
+      }
     },
 
     _initPrivacyDefaults() {
@@ -1623,6 +1811,11 @@
         this._tabDrag?.destroy();
         this._memorySaver?.destroy();
         this._splitView?.destroy();
+        if (this._appImageUpdateMod && this._appImageUpdateListener) {
+          this._appImageUpdateMod.removeListener(this._appImageUpdateListener);
+        }
+        this._appImageUpdateListener = null;
+        this._appImageUpdateMod = null;
         Services.obs.removeObserver(themeObs, this._themeMod.TOPIC);
         Services.prefs.removeObserver(PREF_COLLAPSED, prefObs);
         Services.prefs.removeObserver(PREF_SIDEBAR_WIDTH, prefObs);

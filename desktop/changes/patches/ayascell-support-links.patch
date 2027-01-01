@@ -1,0 +1,49 @@
+diff --git a/browser/components/preferences/config/about-firefox.mjs b/browser/components/preferences/config/about-firefox.mjs
+index 07ee0aefd2..d56e03983a 100644
+--- a/browser/components/preferences/config/about-firefox.mjs
++++ b/browser/components/preferences/config/about-firefox.mjs
+@@ -572,14 +572,16 @@ SettingGroupManager.registerGroups({
+             id: "supportGetHelp",
+             l10nId: "support-get-help",
+             control: "moz-box-link",
+-            supportPage: "preferences",
++            controlAttrs: {
++              href: "https://github.com/AYASCELL/ayas-discussions/discussions",
++            },
+           },
+           {
+             id: "supportShareIdeas",
+             l10nId: "support-share-ideas",
+             control: "moz-box-link",
+             controlAttrs: {
+-              href: "https://connect.mozilla.org/",
++              href: "https://github.com/AYASCELL/ayas-discussions/discussions/categories/show-and-tell",
+             },
+           },
+         ],
+diff --git a/browser/modules/ContentCrashHandlers.sys.mjs b/browser/modules/ContentCrashHandlers.sys.mjs
+index 5d1da85f24..182c9ef511 100644
+--- a/browser/modules/ContentCrashHandlers.sys.mjs
++++ b/browser/modules/ContentCrashHandlers.sys.mjs
+@@ -45,7 +45,7 @@ const EXIT_CODE_CONTENT_CRASHED = 245;
+ const TABCRASHED_ICON_URI = "chrome://browser/skin/tab-crashed.svg";
+ 
+ const SUBFRAMECRASH_LEARNMORE_URI =
+-  "https://support.mozilla.org/kb/firefox-crashes-troubleshoot-prevent-and-get-help";
++  "https://github.com/AYASCELL/ayas-discussions/discussions?topic=tab-crash";
+ 
+ /**
+  * BrowserWeakMap is exactly like a WeakMap, but expects <xul:browser>
+diff --git a/browser/modules/ProcessHangMonitor.sys.mjs b/browser/modules/ProcessHangMonitor.sys.mjs
+index d68553a0bc..5b1f74d0bf 100644
+--- a/browser/modules/ProcessHangMonitor.sys.mjs
++++ b/browser/modules/ProcessHangMonitor.sys.mjs
+@@ -498,7 +498,7 @@ export var ProcessHangMonitor = {
+ 
+       buttons.unshift({
+         label: bundle.getString("processHang.add-on.learn-more.text"),
+-        link: "https://support.mozilla.org/kb/warning-unresponsive-script#w_other-causes",
++        link: "https://github.com/AYASCELL/ayas-discussions/discussions?topic=unresponsive-script",
+       });
+     } else {
+       let scriptBrowser = report.scriptBrowser;

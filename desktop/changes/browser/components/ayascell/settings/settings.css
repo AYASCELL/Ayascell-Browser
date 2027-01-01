@@ -427,6 +427,61 @@ setting-group[groupid="ipprotection"],
   color: var(--ay-on-tonal);
 }
 
+.ay-pref-btn[disabled] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.ay-pref-btn-primary {
+  background-color: var(--ay-primary);
+  color: var(--ay-on-primary);
+}
+
+.ay-pref-btn-primary:hover {
+  background-color: color-mix(in srgb, var(--ay-primary) 88%, var(--ay-on-primary));
+  color: var(--ay-on-primary);
+}
+
+.ay-pref-link {
+  align-self: center;
+  color: var(--ay-primary);
+  font-size: 12.5px;
+  text-decoration: none;
+}
+
+.ay-pref-link:hover {
+  text-decoration: underline;
+}
+
+.ay-pref-appimage-status {
+  font-size: 12.5px;
+  color: var(--ay-on-surface);
+}
+
+.ay-pref-appimage-status[data-state="error"] {
+  color: var(--ay-danger);
+}
+
+.ay-pref-progress {
+  height: 6px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 9999px;
+  background-color: var(--ay-field);
+}
+
+.ay-pref-progress > div {
+  height: 100%;
+  border-radius: 9999px;
+  background-color: var(--ay-primary);
+  transition: width 0.2s ease;
+}
+
+setting-group[groupid="updates"].ayascell-appimage-hidden,
+groupbox[data-srd-groupid="updates"].ayascell-appimage-hidden {
+  display: none !important;
+}
+
 .ay-pref-btn-danger {
   background-color: var(--ay-danger);
   color: #ffffff;

@@ -2,7 +2,7 @@
 Version=1.0
 Name=AYASCELL Browser
 GenericName=Web Browser
-Comment=Powerful underneath. Simple on the surface.
+Comment=A softer way to browse.
 Exec=ayascell-browser %u
 Terminal=false
 Type=Application

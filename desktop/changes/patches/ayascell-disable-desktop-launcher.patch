@@ -1,0 +1,97 @@
+diff --git a/browser/installer/windows/nsis/installer.nsi b/browser/installer/windows/nsis/installer.nsi
+index 785e5ccfba..159ef1e3b0 100755
+--- a/browser/installer/windows/nsis/installer.nsi
++++ b/browser/installer/windows/nsis/installer.nsi
+@@ -673,6 +673,10 @@ Section "-Application" APP_IDX
+     ${EndIf}
+   ${EndIf}
+ 
++  ; AYASCELL Browser: remove a legacy Firefox desktop launcher left by an older
++  ; build after the regular desktop shortcut has been handled above.
++  Call AyascellCleanupLegacyDesktopLauncher
++
+ !ifdef MOZ_OPTIONAL_EXTENSIONS
+   ${If} ${FileExists} "$INSTDIR\distribution\optional-extensions"
+     ${LogHeader} "Installing optional extensions if requested"
+diff --git a/browser/installer/windows/nsis/shared.nsh b/browser/installer/windows/nsis/shared.nsh
+index b81c7ef59b..d57dadd836 100755
+--- a/browser/installer/windows/nsis/shared.nsh
++++ b/browser/installer/windows/nsis/shared.nsh
+@@ -123,6 +123,46 @@ Function InstallDesktopLauncher
+   ${EndIf}
+ FunctionEnd
+ 
++; AYASCELL Browser: builds without DESKTOP_LAUNCHER_ENABLED must still clean up
++; the Firefox desktop launcher installed by an older build (for example during
++; a MAR update) and restore a normal desktop shortcut.
++Function AyascellCleanupLegacyDesktopLauncher
++  Push $0
++  Push $1
++  Push $2
++  ${SwapShellVarContext} current $2
++  ClearErrors
++  ReadRegDWORD $0 HKCU "Software\Mozilla\${BrandFullNameInternal}" "DesktopLauncherAppInstalled"
++  ${IfNot} ${Errors}
++  ${AndIf} $0 == "1"
++    Delete "$DESKTOP\${BrandShortName}.exe"
++    DeleteRegValue HKCU "Software\Mozilla\${BrandFullNameInternal}" "DesktopLauncherAppInstalled"
++    StrCpy $1 "0"
++    ${If} ${FileExists} "$DESKTOP\${BrandShortName}.lnk"
++      StrCpy $1 "1"
++    ${EndIf}
++    SetShellVarContext all
++    ${If} ${FileExists} "$DESKTOP\${BrandShortName}.lnk"
++      StrCpy $1 "1"
++    ${EndIf}
++    SetShellVarContext current
++    ${If} $1 == "0"
++      CreateShortCut "$DESKTOP\${BrandShortName}.lnk" "$INSTDIR\${FileMainEXE}"
++      ${If} ${FileExists} "$DESKTOP\${BrandShortName}.lnk"
++        ShellLink::SetShortCutDescription "$DESKTOP\${BrandShortName}.lnk" "$(BRIEF_APP_DESC)"
++        ShellLink::SetShortCutWorkingDirectory "$DESKTOP\${BrandShortName}.lnk" "$INSTDIR"
++        ${If} "$AppUserModelID" != ""
++          ApplicationID::Set "$DESKTOP\${BrandShortName}.lnk" "$AppUserModelID" "true"
++        ${EndIf}
++      ${EndIf}
++    ${EndIf}
++  ${EndIf}
++  ${SetShellVarContextToValue} $2
++  Pop $2
++  Pop $1
++  Pop $0
++FunctionEnd
++
+ ; Adds shortcuts for this installation. This should also add the application
+ ; to Open With for the file types the application handles (bug 370480).
+ !macro ShowShortcuts
+diff --git a/browser/installer/windows/nsis/uninstaller_helpers.nsh b/browser/installer/windows/nsis/uninstaller_helpers.nsh
+index 587c2e1242..3142b6e02c 100644
+--- a/browser/installer/windows/nsis/uninstaller_helpers.nsh
++++ b/browser/installer/windows/nsis/uninstaller_helpers.nsh
+@@ -352,9 +352,9 @@
+     ${SetStartMenuInternet} HKCU
+   ${EndIf}
+ 
+-  !ifdef DESKTOP_LAUNCHER_ENABLED
+-    Call OnUpdateDesktopLauncherHandler
+-  !endif
++  ; AYASCELL Browser: remove a legacy Firefox desktop launcher installed by an
++  ; older build and restore the normal desktop shortcut.
++  Call AyascellCleanupLegacyDesktopLauncher
+ 
+   ; Update the name/icon/AppModelID of our shortcuts as needed, then update the
+   ; lastwritetime of the Start Menu shortcut to clear the tile icon cache.
+diff --git a/toolkit/moz.configure b/toolkit/moz.configure
+index 593f8b9b9c..d74fb21376 100644
+--- a/toolkit/moz.configure
++++ b/toolkit/moz.configure
+@@ -4515,7 +4515,8 @@ with only_when(target_is_windows):
+ 
+     @depends(target.abi)
+     def desktop_launcher_enabled(abi):
+-        return abi == "msvc"
++        # AYASCELL Browser never ships Mozilla's Firefox desktop launcher.
++        return False
+ 
+     set_config("DESKTOP_LAUNCHER_ENABLED", True, when=desktop_launcher_enabled)
+     set_define("DESKTOP_LAUNCHER_ENABLED", True, when=desktop_launcher_enabled)

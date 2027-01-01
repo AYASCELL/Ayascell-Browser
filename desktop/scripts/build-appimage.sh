@@ -19,6 +19,35 @@ mkdir -p "$appdir/usr/lib/$id" "$appdir/usr/share/icons/hicolor/256x256/apps" "$
 
 tar -xf "$tarball" -C "$appdir/usr/lib/$id" --strip-components=1
 
+# The squashfs mount is read-only, so Mozilla's built-in MAR updater can't apply
+# updates inside an AppImage. Disable it for this build only via enterprise
+# policy; AYASCELL's in-app updater (AyascellAppImageUpdate.sys.mjs) replaces the
+# .AppImage file itself. Windows/Linux tarball builds keep the MAR updater.
+policy_file="$appdir/usr/lib/$id/distribution/policies.json"
+mkdir -p "$(dirname "$policy_file")"
+python3 - "$policy_file" <<'PY'
+import json
+import sys
+
+path = sys.argv[1]
+try:
+    with open(path, encoding="utf-8") as handle:
+        data = json.load(handle)
+except FileNotFoundError:
+    data = {"policies": {}}
+
+policies = data.get("policies")
+if not isinstance(policies, dict):
+    policies = {}
+    data["policies"] = policies
+policies["DisableAppUpdate"] = True
+
+with open(path, "w", encoding="utf-8") as handle:
+    json.dump(data, handle, indent=2)
+    handle.write("\n")
+PY
+grep -q '"DisableAppUpdate": true' "$policy_file"
+
 cp "$desktop_dir/changes/browser/branding/ayascell/default256.png" \
   "$appdir/usr/share/icons/hicolor/256x256/apps/$id.png"
 cp "$desktop_dir/changes/browser/branding/ayascell/default256.png" "$appdir/$id.png"

@@ -18,6 +18,38 @@ pref("app.releaseNotesURL.aboutDialog", "https://github.com/AYASCELL/Ayascell-Br
 pref("app.update.checkInstallTime.days", 2);
 pref("app.update.badgeWaitTime", 0);
 
+// AYASCELL AppImage in-app updater. The AppImage build disables the stock MAR
+// updater via distribution/policies.json (read-only squashfs can't be updated
+// in place); AyascellAppImageUpdate checks GitHub releases and replaces the
+// .AppImage file instead.
+pref("ayascell.appimageUpdate.autoCheck", true);
+pref("ayascell.appimageUpdate.autoDownload", true);
+
+// Support, help and feedback links stay in AYASCELL community discussions and
+// never redirect users to Mozilla/Firefox support pages.
+pref("app.support.vendor", "AYASCELL");
+pref("app.support.baseURL", "https://github.com/AYASCELL/ayas-discussions/discussions?topic=");
+pref("app.feedback.baseURL", "https://github.com/AYASCELL/ayas-discussions/discussions/categories/show-and-tell");
+pref("toolkit.datacollection.infoURL", "https://github.com/AYASCELL/ayas-discussions/discussions?topic=data-collection");
+pref("browser.geolocation.warning.infoURL", "https://github.com/AYASCELL/ayas-discussions/discussions?topic=geolocation");
+pref("browser.xr.warning.infoURL", "https://github.com/AYASCELL/ayas-discussions/discussions?topic=xr");
+pref("browser.uitour.url", "https://github.com/AYASCELL/ayas-discussions/discussions");
+pref("browser.smartwindow.firstrun.explainerURL", "https://github.com/AYASCELL/ayas-discussions/discussions");
+pref("extensions.recommendations.privacyPolicyUrl", "https://github.com/AYASCELL/ayas-discussions/discussions");
+pref("extensions.recommendations.themeRecommendationUrl", "https://github.com/AYASCELL/ayas-discussions/discussions");
+pref("identity.sendtabpromo.url", "https://github.com/AYASCELL/ayas-discussions/discussions?topic=send-tab");
+pref("identity.sendtab.deviceissues.url", "https://github.com/AYASCELL/ayas-discussions/discussions?topic=send-tab");
+pref("app.normandy.shieldLearnMoreUrl", "https://github.com/AYASCELL/ayas-discussions/discussions");
+pref("browser.backup.template.fallback-download.release", "https://github.com/AYASCELL/Ayascell-Browser/releases/latest");
+pref("browser.backup.template.fallback-download.esr", "https://github.com/AYASCELL/Ayascell-Browser/releases/latest");
+pref("browser.lna.warning.infoURL", "https://github.com/AYASCELL/ayas-discussions/discussions?topic=local-network-access");
+pref("browser.contentblocking.report.lockwise.how_it_works.url", "https://github.com/AYASCELL/ayas-discussions/discussions?topic=password-manager");
+pref("browser.contentblocking.report.social.url", "https://github.com/AYASCELL/ayas-discussions/discussions?topic=social-media-tracking");
+pref("browser.contentblocking.report.cookie.url", "https://github.com/AYASCELL/ayas-discussions/discussions?topic=cross-site-tracking");
+pref("browser.contentblocking.report.tracker.url", "https://github.com/AYASCELL/ayas-discussions/discussions?topic=tracking-content");
+pref("browser.contentblocking.report.fingerprinter.url", "https://github.com/AYASCELL/ayas-discussions/discussions?topic=fingerprinters");
+pref("browser.contentblocking.report.cryptominer.url", "https://github.com/AYASCELL/ayas-discussions/discussions?topic=cryptominers");
+
 // Default desktop tab layout: horizontal tabs + native Split View + Sidebar revamp.
 pref("browser.profiles.enabled", true);
 pref("privacy.userContext.enabled", true);

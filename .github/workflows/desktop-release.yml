@@ -6,10 +6,10 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (4-part version, e.g. v0.1.0.2)"
+        description: "Release tag (4-part version, e.g. v0.1.0.1)"
         required: true
         type: string
-        default: "v0.1.0.2"
+        default: "v0.1.0.1"
       draft:
         description: "Create the GitHub Release as a draft"
         required: true
@@ -419,7 +419,7 @@ jobs:
           cat > release-notes.md <<EOF
           ## AYASCELL Browser ${VERSION}
 
-          **POWERFUL UNDERNEATH. SIMPLE ON THE SURFACE.**
+          **A softer way to browse.**
 
           Full native desktop release built from Mozilla Firefox ESR \`153.9.0esr\` (Gecko) with signed automatic updates (\`.mar\`).
 

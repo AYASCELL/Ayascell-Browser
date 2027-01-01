@@ -30,6 +30,14 @@
   const { createColorPicker } = ChromeUtils.importESModule(
     "resource:///modules/ayascell/AyascellColorPicker.sys.mjs"
   );
+  const { AyascellAppImageUpdate } = ChromeUtils.importESModule(
+    "resource:///modules/ayascell/AyascellAppImageUpdate.sys.mjs"
+  );
+
+  const AYASCELL_DISCUSSIONS_URL =
+    "https://github.com/AYASCELL/ayas-discussions/discussions";
+  const AYASCELL_FORUM_URL =
+    "https://github.com/AYASCELL/ayas-discussions/discussions/categories/show-and-tell";
 
   const getChromeWin = () => window.browsingContext?.topChromeWindow || null;
   const t = (key, vars = null) => AyascellI18n.t(key, vars);
@@ -82,6 +90,9 @@
   let pickerDot = null;
   let swatchEls = [];
   let followCheckbox = null;
+  let appImageSection = null;
+  let appImageHooked = false;
+  let appImageListener = null;
 
   function syncAccentControls() {
     if (!appearanceSection) {
@@ -527,6 +538,255 @@
     );
   }
 
+  function rewriteSupportLinks() {
+    const pane = document.getElementById("mainPrefPane");
+    if (!pane) {
+      return;
+    }
+    const visited = new Set();
+    const stack = [pane];
+    while (stack.length) {
+      const root = stack.pop();
+      if (!root || visited.has(root)) {
+        continue;
+      }
+      visited.add(root);
+      let links = [];
+      try {
+        links = [...root.querySelectorAll("a[href], [href]")];
+      } catch {
+        links = [];
+      }
+      for (const el of links) {
+        const href = el.getAttribute?.("href");
+        if (!href || !/^https?:/i.test(href)) {
+          continue;
+        }
+        try {
+          const url = new URL(href);
+          const host = url.hostname.toLowerCase();
+          let replacement = null;
+          if (host === "connect.mozilla.org" || host === "ideas.mozilla.org") {
+            replacement = AYASCELL_FORUM_URL;
+          } else if (
+            host === "mozilla.org" ||
+            host.endsWith(".mozilla.org") ||
+            host.endsWith(".mozilla.com") ||
+            host.endsWith(".firefox.com") ||
+            host.endsWith(".mozilla.net")
+          ) {
+            replacement = AYASCELL_DISCUSSIONS_URL;
+          }
+          if (replacement && href !== replacement) {
+            el.setAttribute("href", replacement);
+          }
+        } catch {}
+      }
+      let nodes = [];
+      try {
+        nodes = [...root.querySelectorAll("*")];
+      } catch {
+        nodes = [];
+      }
+      for (const el of nodes) {
+        if (el.shadowRoot) {
+          stack.push(el.shadowRoot);
+        }
+        if (
+          el.renderRoot &&
+          el.renderRoot !== el &&
+          el.renderRoot !== el.shadowRoot
+        ) {
+          stack.push(el.renderRoot);
+        }
+      }
+    }
+  }
+
+  function appImageStatusText(state) {
+    switch (state.status) {
+      case "checking":
+        return t("appImageUpdateChecking");
+      case "up-to-date":
+        return t("appImageUpdateUpToDate", {
+          version: state.currentVersion || "",
+        });
+      case "available":
+        return t("appImageUpdateAvailable", {
+          version: state.latestVersion || "",
+        });
+      case "downloading": {
+        const total = Number(state.total) || 0;
+        const percent = total
+          ? Math.min(
+              100,
+              Math.round(((Number(state.progress) || 0) * 100) / total)
+            )
+          : 0;
+        return t("appImageUpdateDownloading", { percent });
+      }
+      case "ready":
+        return t("appImageUpdateReady", {
+          version: state.latestVersion || state.currentVersion || "",
+        });
+      case "error": {
+        const keys = {
+          network: "appImageUpdateErrNetwork",
+          download: "appImageUpdateErrDownload",
+          verify: "appImageUpdateErrVerify",
+          write: "appImageUpdateErrWrite",
+        };
+        return t(keys[state.errorCode] || "appImageUpdateErrGeneric");
+      }
+      default:
+        return t("appImageUpdateIdle");
+    }
+  }
+
+  function openAyascellUrl(url) {
+    try {
+      const win = getChromeWin();
+      if (win?.openTrustedLinkIn) {
+        win.openTrustedLinkIn(url, "tab");
+        return;
+      }
+      if (typeof window.openTrustedLinkIn === "function") {
+        window.openTrustedLinkIn(url, "tab");
+        return;
+      }
+    } catch {}
+    window.open(url, "_blank");
+  }
+
+  function renderAppImageUpdate() {
+    if (!appImageSection) {
+      return;
+    }
+    const state = AyascellAppImageUpdate.getState();
+    appImageSection.replaceChildren();
+
+    const head = h("div", { class: "ay-pref-head" });
+    head.append(
+      h("h2", { class: "ay-pref-title" }, t("appImageUpdateTitle")),
+      h(
+        "p",
+        { class: "ay-pref-desc" },
+        t("appImageUpdateDesc", { version: state.currentVersion || "" })
+      )
+    );
+    appImageSection.append(head);
+
+    const statusBlock = h("div", { class: "ay-pref-block" });
+    statusBlock.append(
+      h("span", { class: "ay-pref-label" }, t("appImageUpdateStatusLabel")),
+      h(
+        "span",
+        {
+          class: "ay-pref-appimage-status",
+          "data-state": state.status,
+        },
+        appImageStatusText(state)
+      )
+    );
+    if (state.status === "downloading") {
+      const total = Number(state.total) || 0;
+      const percent = total
+        ? Math.min(
+            100,
+            Math.round(((Number(state.progress) || 0) * 100) / total)
+          )
+        : 0;
+      const progress = h("div", { class: "ay-pref-progress" });
+      const bar = h("div");
+      bar.style.width = `${percent}%`;
+      progress.append(bar);
+      statusBlock.append(progress);
+    }
+    appImageSection.append(statusBlock);
+
+    const actions = h("div", { class: "ay-pref-actions" });
+    const busy = state.status === "checking" || state.status === "downloading";
+    if (state.status !== "ready") {
+      const checkBtn = h(
+        "button",
+        { class: "ay-pref-btn", type: "button" },
+        t("appImageUpdateCheckBtn")
+      );
+      checkBtn.disabled = busy;
+      checkBtn.addEventListener("click", () => {
+        AyascellAppImageUpdate.checkForUpdates();
+      });
+      actions.append(checkBtn);
+    }
+    if (state.status === "available") {
+      const downloadBtn = h(
+        "button",
+        { class: "ay-pref-btn ay-pref-btn-primary", type: "button" },
+        t("appImageUpdateDownloadBtn")
+      );
+      downloadBtn.addEventListener("click", () => {
+        AyascellAppImageUpdate.downloadAndInstall();
+      });
+      actions.append(downloadBtn);
+    }
+    if (state.status === "ready") {
+      const restartBtn = h(
+        "button",
+        { class: "ay-pref-btn ay-pref-btn-primary", type: "button" },
+        t("appImageUpdateRestartBtn")
+      );
+      restartBtn.addEventListener("click", () => {
+        AyascellAppImageUpdate.restartAndApply();
+      });
+      actions.append(restartBtn);
+    }
+    const releaseLink = h(
+      "a",
+      {
+        class: "ay-pref-link",
+        href:
+          state.releaseURL ||
+          "https://github.com/AYASCELL/Ayascell-Browser/releases",
+      },
+      t("appImageUpdateReleasesLink")
+    );
+    releaseLink.addEventListener("click", ev => {
+      ev.preventDefault();
+      openAyascellUrl(releaseLink.getAttribute("href"));
+    });
+    actions.append(releaseLink);
+    appImageSection.append(actions);
+
+    appImageSection.append(
+      makeToggle(
+        t("appImageUpdateAutoCheckLabel"),
+        t("appImageUpdateAutoCheckDesc"),
+        Services.prefs.getBoolPref(
+          AyascellAppImageUpdate.PREF_AUTO_CHECK,
+          true
+        ),
+        val =>
+          Services.prefs.setBoolPref(
+            AyascellAppImageUpdate.PREF_AUTO_CHECK,
+            val
+          )
+      ),
+      makeToggle(
+        t("appImageUpdateAutoDownloadLabel"),
+        t("appImageUpdateAutoDownloadDesc"),
+        Services.prefs.getBoolPref(
+          AyascellAppImageUpdate.PREF_AUTO_DOWNLOAD,
+          true
+        ),
+        val =>
+          Services.prefs.setBoolPref(
+            AyascellAppImageUpdate.PREF_AUTO_DOWNLOAD,
+            val
+          )
+      )
+    );
+  }
+
   const BRAND_ICON = "chrome://branding/content/icon32.png";
 
   function brandSettingsIcons() {
@@ -629,6 +889,17 @@
         pane.prepend(privacySection);
       }
     }
+    if (appImageSection) {
+      const updatesTarget = findSettingGroup(pane, "updates");
+      if (updatesTarget && updatesTarget.parentNode) {
+        updatesTarget.classList.add("ayascell-appimage-hidden");
+        if (appImageSection.nextSibling !== updatesTarget) {
+          updatesTarget.parentNode.insertBefore(appImageSection, updatesTarget);
+        }
+      } else if (appImageSection.parentNode !== pane) {
+        pane.prepend(appImageSection);
+      }
+    }
   }
 
   function syncVisibility(category = "") {
@@ -662,6 +933,20 @@
         activeCategory === "panePermissionsData";
       privacySection.hidden = !showPriv;
     }
+    if (appImageSection) {
+      appImageSection.hidden =
+        activeCategory !== "paneAbout" && activeCategory !== "about";
+    }
+  }
+
+  function hidePolicyNotice() {
+    if (!AyascellAppImageUpdate.isAppImage()) {
+      return;
+    }
+    const notice = document.getElementById("policies-container-content");
+    if (notice) {
+      notice.setAttribute("hidden", "true");
+    }
   }
 
   function mountSections() {
@@ -694,6 +979,24 @@
       hidden: "hidden",
     });
     pane.prepend(homeSection, appearanceSection, performanceSection, privacySection);
+    if (AyascellAppImageUpdate.isAppImage()) {
+      AyascellAppImageUpdate.init();
+      if (!appImageSection) {
+        appImageSection = h("section", {
+          id: "ayascell-appimage-update-section",
+          class: "ay-pref-section",
+          "data-category": "paneAbout",
+          hidden: "hidden",
+        });
+        pane.prepend(appImageSection);
+        if (!appImageHooked) {
+          appImageHooked = true;
+          appImageListener = () => renderAppImageUpdate();
+          AyascellAppImageUpdate.addListener(appImageListener);
+        }
+      }
+      renderAppImageUpdate();
+    }
     anchorSections();
     renderAppearance();
     renderHome();
@@ -701,6 +1004,8 @@
     renderPrivacy();
     syncVisibility();
     brandSettingsIcons();
+    rewriteSupportLinks();
+    hidePolicyNotice();
   }
 
   const WATCHED_PREFS = [
@@ -765,18 +1070,37 @@
     anchorSections();
     syncVisibility(window.gLastCategory?.category || "");
     brandSettingsIcons();
+    rewriteSupportLinks();
+    hidePolicyNotice();
   });
   document.addEventListener("paneshown", ev => {
     mountSections();
     anchorSections();
     syncVisibility(ev.detail?.category || "");
     brandSettingsIcons();
+    rewriteSupportLinks();
+    hidePolicyNotice();
+    if (
+      AyascellAppImageUpdate.isAppImage() &&
+      ev.detail?.category === "paneAbout"
+    ) {
+      const state = AyascellAppImageUpdate.getState();
+      if (state.status === "idle") {
+        AyascellAppImageUpdate.checkForUpdates();
+      }
+    }
     window.setTimeout(() => {
       anchorSections();
       brandSettingsIcons();
+      rewriteSupportLinks();
+      hidePolicyNotice();
     }, 150);
   });
   window.addEventListener("unload", () => {
+    if (appImageListener) {
+      AyascellAppImageUpdate.removeListener(appImageListener);
+      appImageListener = null;
+    }
     Services.obs.removeObserver(obs, AyascellTheme.TOPIC);
     for (const p of WATCHED_PREFS) {
       Services.prefs.removeObserver(p, obs);

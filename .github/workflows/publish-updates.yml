@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Published release tag (e.g. v0.1.0.2)"
+        description: "Published release tag (e.g. v0.1.0.1)"
         required: true
         type: string
 
