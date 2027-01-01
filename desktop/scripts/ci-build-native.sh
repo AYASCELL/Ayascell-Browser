@@ -67,7 +67,7 @@ case "$target" in
 esac
 
 app_dir=""
-for candidate in "$objdir/dist/ayascell" "$objdir/dist/firefox"; do
+for candidate in "$objdir/dist/ayascellbrowser" "$objdir/dist/firefox"; do
   if [ -f "$candidate/application.ini" ]; then
     app_dir="$candidate"
     break

@@ -380,23 +380,29 @@
     submitSearch(value);
   }
 
+  const BG_STYLES = new Set(["tint", "obsidian", "aurora", "grid", "image"]);
+
   function applyTheme() {
     AyascellTheme.applyToDocument(document, activeWorkspaceColor());
-    const bg = Services.prefs.getStringPref(PREF_BG, "tint");
+    const rawBg = Services.prefs.getStringPref(PREF_BG, "tint");
+    const bg = BG_STYLES.has(rawBg) ? rawBg : "tint";
     const imgFile = Services.prefs.getStringPref(PREF_BG_IMAGE, "");
-    const effectiveBg = bg === "image" && !imgFile ? "tint" : bg;
-    document.body.setAttribute("data-bg", effectiveBg);
+    document.body.setAttribute("data-bg", bg);
     if (imgFile) {
       const uri = PathUtils.toFileURI(
         PathUtils.join(PathUtils.profileDir, "ayascell-newtab", imgFile)
       );
       document.documentElement.style.setProperty("--nt-wallpaper", `url("${uri}")`);
-      $("nt-wall-remove").hidden = false;
     } else {
       document.documentElement.style.removeProperty("--nt-wallpaper");
-      $("nt-wall-remove").hidden = true;
     }
-    $("nt-opt-bg").value = effectiveBg;
+    $("nt-wall-actions").hidden = bg !== "image";
+    $("nt-wall-remove").hidden = !imgFile;
+    for (const btn of document.querySelectorAll("#nt-opt-bg .nt-seg-btn")) {
+      const active = btn.dataset.bg === bg;
+      btn.setAttribute("data-active", String(active));
+      btn.setAttribute("aria-pressed", String(active));
+    }
   }
 
   function applyStrings() {
@@ -414,19 +420,13 @@
     );
     $("nt-drawer-title").textContent = t("settingsTabNewtab");
     $("nt-lbl-bg").textContent = t("newtabBgLabel");
-    $("nt-opt-bg").options[0].textContent = t("newtabBgTint");
-    $("nt-opt-bg").options[1].textContent = t("newtabBgObsidian");
-    $("nt-opt-bg").options[2].textContent = t("newtabBgAurora");
-    $("nt-opt-bg").options[3].textContent = t("newtabBgGrid");
-    $("nt-opt-bg").options[4].textContent = t("newtabBgImage");
     $("nt-wall-upload").textContent = t("wallpaperUploadBtn");
     $("nt-wall-remove").textContent = t("wallpaperRemoveBtn");
     $("nt-lbl-clock").textContent = t("newtabShowClockLabel");
     $("nt-lbl-clock-style").textContent = t("newtabClockStyleLabel");
-    $("nt-opt-clock-style").options[0].textContent = t("newtabClockMinimal");
-    $("nt-opt-clock-style").options[1].textContent = t("newtabClockBoxed");
-    $("nt-opt-clock-style").options[2].textContent = t("newtabClockCard");
-    $("nt-opt-clock-style").options[3].textContent = t("newtabClockBlob");
+    for (const el of document.querySelectorAll("[data-i18n-key]")) {
+      el.textContent = t(el.dataset.i18nKey);
+    }
     $("nt-lbl-clock-fmt").textContent = t("newtabClockFormatLabel");
     $("nt-opt-clock-fmt").options[0].textContent = t("newtabClock24");
     $("nt-opt-clock-fmt").options[1].textContent = t("newtabClock12");
@@ -457,7 +457,7 @@
     );
   }
 
-  const CLOCK_STYLES = new Set(["minimal", "boxed", "card", "blob"]);
+  const CLOCK_STYLES = new Set(["minimal", "card", "blob"]);
 
   function normalizeClockStyle(rawStyle) {
     return CLOCK_STYLES.has(rawStyle) ? rawStyle : "minimal";
@@ -473,12 +473,15 @@
 
     $("nt-clock-wrap").hidden = !showClock;
     $("nt-clock-wrap").setAttribute("data-style", clockStyle);
-    document.body.setAttribute("data-clock-style", clockStyle);
     $("nt-quickbar").hidden = !showQuickBar;
     $("nt-greeting").hidden = !showGreeting;
 
     $("nt-opt-clock").checked = showClock;
-    $("nt-opt-clock-style").value = clockStyle;
+    for (const btn of document.querySelectorAll("#nt-opt-clock-style .nt-seg-btn")) {
+      const active = btn.dataset.clockStyle === clockStyle;
+      btn.setAttribute("data-active", String(active));
+      btn.setAttribute("aria-pressed", String(active));
+    }
     $("nt-opt-clock-fmt").value = clockFmt === "12" ? "12" : "24";
     $("nt-opt-greeting").checked = showGreeting;
     $("nt-opt-quickbar").checked = showQuickBar;
@@ -753,18 +756,22 @@
     getChromeWin()?.AyascellWindow?.openSettingsModal("appearance");
   });
 
-  $("nt-opt-bg").addEventListener("change", () => {
-    Services.prefs.setStringPref(PREF_BG, $("nt-opt-bg").value);
-    applyTheme();
-  });
+  for (const btn of document.querySelectorAll("#nt-opt-bg .nt-seg-btn")) {
+    btn.addEventListener("click", () => {
+      Services.prefs.setStringPref(PREF_BG, btn.dataset.bg);
+      applyTheme();
+    });
+  }
   $("nt-opt-clock").addEventListener("change", () => {
     Services.prefs.setBoolPref(PREF_SHOW_CLOCK, $("nt-opt-clock").checked);
     updateClock();
   });
-  $("nt-opt-clock-style").addEventListener("change", () => {
-    Services.prefs.setStringPref(PREF_CLOCK_STYLE, $("nt-opt-clock-style").value);
-    updateClock();
-  });
+  for (const btn of document.querySelectorAll("#nt-opt-clock-style .nt-seg-btn")) {
+    btn.addEventListener("click", () => {
+      Services.prefs.setStringPref(PREF_CLOCK_STYLE, btn.dataset.clockStyle);
+      updateClock();
+    });
+  }
   $("nt-opt-clock-fmt").addEventListener("change", () => {
     Services.prefs.setStringPref(PREF_CLOCK_FORMAT, $("nt-opt-clock-fmt").value);
     updateClock();

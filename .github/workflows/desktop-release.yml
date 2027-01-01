@@ -429,8 +429,8 @@ jobs:
           - **Checksums:** \`SHA256SUMS.txt\`
 
           ### What's new
-          - Redesigned New Tab page with soft tinted wave background, refreshed search bar, shortcuts and quick links.
-          - Four clock styles: **Minimal** (default), **Boxed**, **Card**, and **Cloud** — switch from Settings → Home or the New Tab customize panel.
+          - Redesigned New Tab page with dynamic tinted background, refreshed search bar, shortcuts and quick links.
+          - Three clock styles: **Minimal** (default), **Card**, and **Cloud** — switch from Settings → Home or the New Tab customize panel.
           - Expanded AYASCELL branding across Windows version info, installer, updater, and Maintenance Service.
 
           ### Notes

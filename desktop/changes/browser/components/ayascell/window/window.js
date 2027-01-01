@@ -3080,9 +3080,6 @@
       const oldName = Services.prefs.getStringPref(PREF_NT_BG_IMAGE, "");
       const folder = PathUtils.join(PathUtils.profileDir, "ayascell-newtab");
       Services.prefs.setStringPref(PREF_NT_BG_IMAGE, "");
-      if (Services.prefs.getStringPref(PREF_NT_BG, "tint") === "image") {
-        Services.prefs.setStringPref(PREF_NT_BG, "tint");
-      }
       if (oldName) {
         await IOUtils.remove(PathUtils.join(folder, oldName), {
           ignoreAbsent: true,

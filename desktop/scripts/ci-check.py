@@ -274,7 +274,7 @@ def check_native_release_assets() -> tuple[str, str]:
 
     for name in (
         "branding.nsi",
-        "ayascell.VisualElementsManifest.xml",
+        "ayascellbrowser.VisualElementsManifest.xml",
         "firefox64.ico",
         "wizHeader.bmp",
         "wizHeaderRTL.bmp",

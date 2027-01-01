@@ -12,7 +12,7 @@ FirefoxBranding()
 
 if CONFIG["MOZ_WIDGET_TOOLKIT"] == "windows":
     FINAL_TARGET_FILES[".."] += [
-        "ayascell.VisualElementsManifest.xml",
+        "ayascellbrowser.VisualElementsManifest.xml",
     ]
     FINAL_TARGET_FILES.chrome.icons.default += [
         "main-window.ico",

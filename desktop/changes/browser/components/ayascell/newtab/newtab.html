@@ -11,16 +11,8 @@
   <link rel="icon" href="chrome://branding/content/icon32.png" />
   <link rel="stylesheet" href="chrome://ayascell/content/newtab/newtab.css" />
 </head>
-<body data-bg="tint" data-clock-style="minimal">
-  <div class="nt-scrim" aria-hidden="true">
-    <svg class="nt-waves" viewBox="0 0 1440 900" preserveAspectRatio="none">
-      <path class="nt-wave nt-wave-a" d="M0 0H560C470 240 260 400 0 458Z" />
-      <path class="nt-wave nt-wave-b" d="M1440 0H1010C1080 170 1230 268 1440 338Z" />
-      <path class="nt-wave nt-wave-c" d="M1440 492C1140 540 930 660 760 900H1440Z" />
-      <path class="nt-wave nt-wave-d" d="M1440 632C1200 676 1050 780 952 900H1440Z" />
-      <path class="nt-wave nt-wave-e" d="M0 640C220 680 390 780 468 900H0Z" />
-    </svg>
-  </div>
+<body data-bg="tint">
+  <div class="nt-scrim" aria-hidden="true"></div>
 
   <main class="nt-shell">
     <section class="nt-clock-wrap" id="nt-clock-wrap" data-style="minimal">
@@ -101,16 +93,16 @@
 
     <div class="nt-opt-group">
       <span class="nt-opt-label" id="nt-lbl-bg">Arka Plan</span>
-      <select class="nt-select" id="nt-opt-bg">
-        <option value="tint">Dinamik Tema</option>
-        <option value="obsidian">Derin Gece</option>
-        <option value="aurora">Kuzey Işığı</option>
-        <option value="grid">Grafit Izgara</option>
-        <option value="image">Özel Duvar Kağıdı</option>
-      </select>
+      <div class="nt-seg nt-seg-bg" id="nt-opt-bg" role="group" aria-labelledby="nt-lbl-bg">
+        <button class="nt-seg-btn" type="button" data-bg="tint" data-i18n-key="newtabBgTint">Dinamik Tema</button>
+        <button class="nt-seg-btn" type="button" data-bg="obsidian" data-i18n-key="newtabBgObsidian">Derin Gece</button>
+        <button class="nt-seg-btn" type="button" data-bg="aurora" data-i18n-key="newtabBgAurora">Kuzey Işığı</button>
+        <button class="nt-seg-btn" type="button" data-bg="grid" data-i18n-key="newtabBgGrid">Grafit Izgara</button>
+        <button class="nt-seg-btn" type="button" data-bg="image" data-i18n-key="newtabBgImage">Özel Duvar Kağıdı</button>
+      </div>
     </div>
 
-    <div class="nt-wall-actions">
+    <div class="nt-wall-actions" id="nt-wall-actions" hidden="hidden">
       <button class="nt-btn" id="nt-wall-upload" type="button">Görsel Seç...</button>
       <button class="nt-btn nt-btn-danger" id="nt-wall-remove" type="button" hidden="hidden">Kaldır</button>
       <input type="file" id="nt-wall-file" accept="image/avif,image/bmp,image/gif,image/jpeg,image/png,image/webp" hidden="hidden" />
@@ -123,12 +115,11 @@
 
     <div class="nt-opt-group">
       <span class="nt-opt-label" id="nt-lbl-clock-style">Saat Stili</span>
-      <select class="nt-select" id="nt-opt-clock-style">
-        <option value="minimal">Minimal</option>
-        <option value="boxed">Kutulu</option>
-        <option value="card">Kart</option>
-        <option value="blob">Bulut</option>
-      </select>
+      <div class="nt-seg nt-seg-clock" id="nt-opt-clock-style" role="group" aria-labelledby="nt-lbl-clock-style">
+        <button class="nt-seg-btn" type="button" data-clock-style="minimal" data-i18n-key="newtabClockMinimal">Minimal</button>
+        <button class="nt-seg-btn" type="button" data-clock-style="card" data-i18n-key="newtabClockCard">Kart</button>
+        <button class="nt-seg-btn" type="button" data-clock-style="blob" data-i18n-key="newtabClockBlob">Bulut</button>
+      </div>
     </div>
 
     <div class="nt-opt-group">

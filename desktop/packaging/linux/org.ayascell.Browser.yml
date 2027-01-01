@@ -25,7 +25,7 @@ modules:
       - install -Dm644 ayascell-browser.desktop /app/share/applications/org.ayascell.Browser.desktop
       - install -Dm644 default256.png /app/share/icons/hicolor/256x256/apps/ayascell-browser.png
       - install -Dm644 flatpak-policies.json /app/lib/ayascell-browser/distribution/policies.json
-      - ln -s /app/lib/ayascell-browser/ayascell /app/bin/ayascell-browser
+      - ln -s /app/lib/ayascell-browser/ayascellbrowser /app/bin/ayascell-browser
     sources:
       # Placeholder archive source — filled during Stage 7 CI release build.
       - type: dir

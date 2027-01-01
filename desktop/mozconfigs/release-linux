@@ -2,6 +2,7 @@
 . "$AYASCELL_DESKTOP/mozconfigs/release-base"
 
 ac_add_options --enable-bootstrap
+ac_add_options --with-app-name=ayascellbrowser
 ac_add_options --enable-linker=lld
 ac_add_options --disable-debug-symbols
 

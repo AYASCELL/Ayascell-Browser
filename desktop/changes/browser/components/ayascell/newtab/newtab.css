@@ -53,20 +53,6 @@
     oklch(0.68 var(--ay-accent-chroma) var(--ay-hue) / 0.18)
   );
 
-  /* Dual-tone OKLCH squircle clock containers */
-  --nt-primary-container: light-dark(
-    oklch(0.88 calc(0.6 * var(--ay-accent-chroma)) var(--ay-hue)),
-    oklch(0.32 calc(0.8 * var(--ay-accent-chroma)) var(--ay-hue))
-  );
-  --nt-on-primary-container: light-dark(
-    oklch(0.22 calc(0.78 * var(--ay-accent-chroma)) var(--ay-hue)),
-    oklch(0.94 calc(0.26 * var(--ay-accent-chroma)) var(--ay-hue))
-  );
-  --nt-tertiary-container: light-dark(
-    oklch(0.88 calc(0.52 * var(--ay-accent-chroma)) calc(var(--ay-hue) + 52)),
-    oklch(0.32 calc(0.68 * var(--ay-accent-chroma)) calc(var(--ay-hue) + 52))
-  );
-
   /* Additional clock styles (Kart / Bulut) */
   --nt-card: light-dark(
     oklch(0.988 calc(0.012 * var(--ay-tint)) var(--ay-hue)),
@@ -170,6 +156,7 @@ body[data-bg="grid"] {
 }
 
 body[data-bg="image"] {
+  color-scheme: dark;
   background-color: #0e0e12;
   background-image: var(--nt-wallpaper, none);
   background-size: cover;
@@ -247,68 +234,6 @@ body[data-bg="image"] .nt-scrim {
   display: none;
 }
 
-.nt-clock-wrap[data-style="boxed"] .nt-clock {
-  inline-size: min(384px, 86vw);
-  gap: 10px;
-  padding-block: 24px 18px;
-  padding-inline: 28px;
-  border-radius: 40px;
-  background-image: linear-gradient(
-    135deg,
-    color-mix(in oklab, var(--nt-primary-container) 92%, transparent) 0%,
-    color-mix(in oklab, var(--nt-primary-container) 48%, var(--nt-tertiary-container)) 54%,
-    color-mix(in oklab, var(--nt-tertiary-container) 92%, transparent) 100%
-  );
-  box-shadow:
-    var(--nt-shadow),
-    inset 0 1px 0 light-dark(oklch(1 0 0 / 0.55), oklch(1 0 0 / 0.12)),
-    inset 0 0 0 1px light-dark(oklch(1 0 0 / 0.32), oklch(1 0 0 / 0.06));
-}
-
-.nt-clock-wrap[data-style="boxed"] .nt-clock-face {
-  gap: 8px;
-}
-
-.nt-clock-wrap[data-style="boxed"] .nt-digit-card {
-  font-size: 76px;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: -0.045em;
-  color: var(--nt-on-primary-container);
-}
-
-.nt-clock-wrap[data-style="boxed"] .nt-clock-colon {
-  display: inline-block;
-  font-size: 58px;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--nt-accent);
-  transform: translateY(-0.06em);
-}
-
-.nt-clock-wrap[data-style="boxed"] .nt-clock-period {
-  align-self: flex-start;
-  margin-block-start: 8px;
-  margin-inline-start: 2px;
-  padding: 3px 8px;
-  border-radius: 999px;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--nt-on-primary-container);
-  background-color: light-dark(oklch(1 0 0 / 0.5), oklch(0 0 0 / 0.24));
-}
-
-.nt-clock-wrap[data-style="boxed"] .nt-date {
-  padding: 4px 14px;
-  border-radius: 999px;
-  background-color: light-dark(oklch(1 0 0 / 0.5), oklch(0 0 0 / 0.24));
-  color: var(--nt-on-primary-container);
-  font-size: 12.5px;
-  font-weight: 600;
-  box-shadow: none;
-}
-
 .nt-clock-wrap[data-style="minimal"] .nt-clock {
   gap: 12px;
 }
@@ -354,60 +279,6 @@ body[data-bg="image"] .nt-scrim {
 }
 
 /* ---------- Additional Clock Styles: Kart (card) & Bulut (blob) ---------- */
-.nt-waves {
-  display: none;
-  width: 100%;
-  height: 100%;
-}
-
-body[data-bg="tint"]:is([data-clock-style="card"], [data-clock-style="blob"]) .nt-waves {
-  display: block;
-}
-
-.nt-wave {
-  stroke: none;
-}
-
-.nt-wave-a {
-  fill: light-dark(
-    oklch(0.94 calc(0.05 * var(--ay-tint)) var(--ay-hue)),
-    oklch(0.2 calc(0.035 * var(--ay-tint)) var(--ay-hue))
-  );
-  opacity: 0.85;
-}
-
-.nt-wave-b {
-  fill: light-dark(
-    oklch(0.952 calc(0.035 * var(--ay-tint)) calc(var(--ay-hue) + 14)),
-    oklch(0.19 calc(0.03 * var(--ay-tint)) calc(var(--ay-hue) + 14))
-  );
-  opacity: 0.8;
-}
-
-.nt-wave-c {
-  fill: light-dark(
-    oklch(0.9 calc(0.075 * var(--ay-tint)) calc(var(--ay-hue) + 6)),
-    oklch(0.235 calc(0.055 * var(--ay-tint)) calc(var(--ay-hue) + 6))
-  );
-  opacity: 0.78;
-}
-
-.nt-wave-d {
-  fill: light-dark(
-    oklch(0.855 calc(0.095 * var(--ay-tint)) calc(var(--ay-hue) + 2)),
-    oklch(0.265 calc(0.065 * var(--ay-tint)) calc(var(--ay-hue) + 2))
-  );
-  opacity: 0.6;
-}
-
-.nt-wave-e {
-  fill: light-dark(
-    oklch(0.925 calc(0.055 * var(--ay-tint)) calc(var(--ay-hue) + 16)),
-    oklch(0.205 calc(0.04 * var(--ay-tint)) calc(var(--ay-hue) + 16))
-  );
-  opacity: 0.6;
-}
-
 .nt-clock-modern {
   display: none;
   position: relative;
@@ -1120,10 +991,6 @@ body[data-bg="image"] :is(.nt-date, .nt-search, .nt-suggestions, .nt-tile, .nt-q
   backdrop-filter: blur(12px);
 }
 
-body[data-bg="image"] .nt-clock-wrap[data-style="boxed"] .nt-clock {
-  backdrop-filter: blur(12px);
-}
-
 .nt-fab:hover {
   color: var(--nt-text);
   background-color: var(--nt-hover);
@@ -1187,6 +1054,10 @@ body[data-bg="image"] .nt-clock-wrap[data-style="boxed"] .nt-clock {
   gap: 6px;
 }
 
+.nt-wall-actions[hidden] {
+  display: none !important;
+}
+
 .nt-toggle-row {
   display: flex;
   justify-content: space-between;
@@ -1213,6 +1084,47 @@ body[data-bg="image"] .nt-clock-wrap[data-style="boxed"] .nt-clock {
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--nt-muted);
+}
+
+.nt-seg {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background-color: var(--nt-hover);
+}
+
+.nt-seg-clock {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.nt-seg-btn {
+  appearance: none;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--nt-muted);
+  font-family: var(--nt-font);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.nt-seg-btn:hover {
+  color: var(--nt-text);
+}
+
+.nt-seg-btn[data-active="true"] {
+  background-color: var(--nt-accent-soft);
+  color: var(--nt-accent);
+  font-weight: 600;
 }
 
 .nt-select,
@@ -1296,18 +1208,6 @@ body[data-bg="image"] .nt-clock-wrap[data-style="boxed"] .nt-clock {
 }
 
 @media (max-height: 680px) {
-  .nt-clock-wrap[data-style="boxed"] .nt-clock {
-    inline-size: min(320px, 84vw);
-    padding-block: 18px 14px;
-    padding-inline: 24px;
-    border-radius: 32px;
-  }
-  .nt-clock-wrap[data-style="boxed"] .nt-digit-card {
-    font-size: 58px;
-  }
-  .nt-clock-wrap[data-style="boxed"] .nt-clock-colon {
-    font-size: 46px;
-  }
   .nt-shell {
     gap: 18px;
     padding-block: 28px 56px;
@@ -1422,28 +1322,6 @@ body[data-bg="image"] .nt-clock-wrap[data-style="boxed"] .nt-clock {
   .nt-clock-wrap[data-style="minimal"] .nt-digit-card {
     font-size: 54px;
   }
-  .nt-clock-wrap[data-style="boxed"] .nt-clock {
-    inline-size: min(280px, 84vw);
-    gap: 6px;
-    padding-block: 14px 10px;
-    padding-inline: 20px;
-    border-radius: 28px;
-  }
-  .nt-clock-wrap[data-style="boxed"] .nt-digit-card {
-    font-size: 40px;
-  }
-  .nt-clock-wrap[data-style="boxed"] .nt-clock-colon {
-    font-size: 32px;
-  }
-  .nt-clock-wrap[data-style="boxed"] .nt-clock-period {
-    margin-block-start: 2px;
-    padding: 2px 6px;
-    font-size: 9px;
-  }
-  .nt-clock-wrap[data-style="boxed"] .nt-date {
-    padding: 3px 10px;
-    font-size: 11px;
-  }
   .nt-date {
     padding: 3px 10px;
     font-size: 11px;
@@ -1540,18 +1418,6 @@ body[data-bg="image"] .nt-clock-wrap[data-style="boxed"] .nt-clock {
   }
   .nt-clock-wrap[data-style="minimal"] .nt-digit-card {
     font-size: 44px;
-  }
-  .nt-clock-wrap[data-style="boxed"] .nt-clock {
-    inline-size: min(216px, 84vw);
-    padding-block: 10px 8px;
-    padding-inline: 14px;
-    border-radius: 22px;
-  }
-  .nt-clock-wrap[data-style="boxed"] .nt-digit-card {
-    font-size: 32px;
-  }
-  .nt-clock-wrap[data-style="boxed"] .nt-clock-colon {
-    font-size: 26px;
   }
   .nt-shortcuts {
     grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));

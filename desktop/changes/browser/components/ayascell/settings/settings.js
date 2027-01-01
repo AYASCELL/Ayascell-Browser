@@ -403,62 +403,72 @@
     // Background style
     const bgBlock = h("div", { class: "ay-pref-block" });
     bgBlock.append(h("span", { class: "ay-pref-label" }, t("newtabBgLabel")));
-    const curBg = Services.prefs.getStringPref(PREF_NT_BG, "tint");
-    const select = h("select", { class: "ay-pref-select" });
-    for (const [val, labelKey] of [
+    const bgOptions = [
       ["tint", "newtabBgTint"],
       ["obsidian", "newtabBgObsidian"],
       ["aurora", "newtabBgAurora"],
       ["grid", "newtabBgGrid"],
       ["image", "newtabBgImage"],
-    ]) {
-      const opt = h("option", { value: val }, t(labelKey));
-      if (val === curBg) {
-        opt.selected = true;
-      }
-      select.append(opt);
-    }
-    select.addEventListener("change", () => {
-      Services.prefs.setStringPref(PREF_NT_BG, select.value);
-    });
-    bgBlock.append(select);
-
-    const wallActions = h("div", { class: "ay-pref-actions" });
-    const fileInput = h("input", {
-      type: "file",
-      accept: "image/avif,image/bmp,image/gif,image/jpeg,image/png,image/webp",
-      hidden: "hidden",
-    });
-    fileInput.addEventListener("change", () => {
-      const file = fileInput.files?.[0];
-      const saver = getChromeWin()?.AyascellWindow?._saveWallpaperFile;
-      if (file && saver) {
-        saver.call(getChromeWin().AyascellWindow, file).then(renderHome);
-      }
-      fileInput.value = "";
-    });
-    const uploadBtn = h(
-      "button",
-      { class: "ay-pref-btn", type: "button" },
-      t("wallpaperUploadBtn")
-    );
-    uploadBtn.addEventListener("click", () => fileInput.click());
-    wallActions.append(uploadBtn, fileInput);
-    if (Services.prefs.getStringPref(PREF_NT_BG_IMAGE, "")) {
-      const removeBtn = h(
+    ];
+    const rawBg = Services.prefs.getStringPref(PREF_NT_BG, "tint");
+    const curBg = bgOptions.some(([val]) => val === rawBg) ? rawBg : "tint";
+    const bgSeg = h("div", { class: "ay-pref-seg ay-pref-seg-bg" });
+    for (const [val, labelKey] of bgOptions) {
+      const btn = h(
         "button",
-        { class: "ay-pref-btn ay-pref-btn-danger", type: "button" },
-        t("wallpaperRemoveBtn")
+        {
+          class: "ay-pref-seg-btn",
+          type: "button",
+          "data-active": String(curBg === val),
+        },
+        t(labelKey)
       );
-      removeBtn.addEventListener("click", () => {
-        const remover = getChromeWin()?.AyascellWindow?._removeWallpaperFile;
-        if (remover) {
-          remover.call(getChromeWin().AyascellWindow).then(renderHome);
-        }
+      btn.addEventListener("click", () => {
+        Services.prefs.setStringPref(PREF_NT_BG, val);
+        renderHome();
       });
-      wallActions.append(removeBtn);
+      bgSeg.append(btn);
     }
-    bgBlock.append(wallActions);
+    bgBlock.append(bgSeg);
+
+    if (curBg === "image") {
+      const wallActions = h("div", { class: "ay-pref-actions" });
+      const fileInput = h("input", {
+        type: "file",
+        accept: "image/avif,image/bmp,image/gif,image/jpeg,image/png,image/webp",
+        hidden: "hidden",
+      });
+      fileInput.addEventListener("change", () => {
+        const file = fileInput.files?.[0];
+        const saver = getChromeWin()?.AyascellWindow?._saveWallpaperFile;
+        if (file && saver) {
+          saver.call(getChromeWin().AyascellWindow, file).then(renderHome);
+        }
+        fileInput.value = "";
+      });
+      const uploadBtn = h(
+        "button",
+        { class: "ay-pref-btn", type: "button" },
+        t("wallpaperUploadBtn")
+      );
+      uploadBtn.addEventListener("click", () => fileInput.click());
+      wallActions.append(uploadBtn, fileInput);
+      if (Services.prefs.getStringPref(PREF_NT_BG_IMAGE, "")) {
+        const removeBtn = h(
+          "button",
+          { class: "ay-pref-btn ay-pref-btn-danger", type: "button" },
+          t("wallpaperRemoveBtn")
+        );
+        removeBtn.addEventListener("click", () => {
+          const remover = getChromeWin()?.AyascellWindow?._removeWallpaperFile;
+          if (remover) {
+            remover.call(getChromeWin().AyascellWindow).then(renderHome);
+          }
+        });
+        wallActions.append(removeBtn);
+      }
+      bgBlock.append(wallActions);
+    }
     homeSection.append(bgBlock);
 
     // Clock & New Tab toggles
@@ -473,14 +483,13 @@
 
     const styleBlock = h("div", { class: "ay-pref-block" });
     styleBlock.append(h("span", { class: "ay-pref-label" }, t("newtabClockStyleLabel")));
-    const styleSeg = h("div", { class: "ay-pref-seg ay-pref-seg-4" });
+    const styleSeg = h("div", { class: "ay-pref-seg" });
     const rawStyle = Services.prefs.getStringPref(PREF_NT_CLOCK_STYLE, "minimal");
-    const curStyle = ["minimal", "boxed", "card", "blob"].includes(rawStyle)
+    const curStyle = ["minimal", "card", "blob"].includes(rawStyle)
       ? rawStyle
       : "minimal";
     for (const [val, labelKey] of [
       ["minimal", "newtabClockMinimal"],
-      ["boxed", "newtabClockBoxed"],
       ["card", "newtabClockCard"],
       ["blob", "newtabClockBlob"],
     ]) {
@@ -495,6 +504,7 @@
       );
       btn.addEventListener("click", () => {
         Services.prefs.setStringPref(PREF_NT_CLOCK_STYLE, val);
+        renderHome();
       });
       styleSeg.append(btn);
     }
@@ -520,6 +530,7 @@
       );
       btn.addEventListener("click", () => {
         Services.prefs.setStringPref(PREF_NT_CLOCK_FORMAT, val);
+        renderHome();
       });
       fmtSeg.append(btn);
     }

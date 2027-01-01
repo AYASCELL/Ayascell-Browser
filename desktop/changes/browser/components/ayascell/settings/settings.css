@@ -167,9 +167,19 @@ setting-group[groupid="ipprotection"],
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.ay-pref-seg-4 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.ay-pref-seg-bg {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   border-radius: 18px;
+}
+
+.ay-pref-seg-bg .ay-pref-seg-btn {
+  grid-column: span 2;
+  border-radius: 12px;
+}
+
+.ay-pref-seg-bg .ay-pref-seg-btn:nth-child(4),
+.ay-pref-seg-bg .ay-pref-seg-btn:nth-child(5) {
+  grid-column: span 3;
 }
 
 .ay-pref-seg-btn {

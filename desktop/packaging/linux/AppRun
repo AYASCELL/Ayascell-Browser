@@ -5,7 +5,7 @@ HERE="$(dirname "$(readlink -f "$0")")"
 export MOZ_LEGACY_PROFILES=1
 export MOZ_APP_LAUNCHER="${APPIMAGE:-$HERE/AppRun}"
 
-if [ -x "$HERE/usr/lib/ayascell-browser/ayascell" ]; then
-  exec "$HERE/usr/lib/ayascell-browser/ayascell" --name ayascell-browser "$@"
+if [ -x "$HERE/usr/lib/ayascell-browser/ayascellbrowser" ]; then
+  exec "$HERE/usr/lib/ayascell-browser/ayascellbrowser" --name ayascell-browser "$@"
 fi
 exec "$HERE/usr/lib/ayascell-browser/firefox" --name ayascell-browser "$@"
