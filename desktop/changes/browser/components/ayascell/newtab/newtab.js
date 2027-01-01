@@ -61,6 +61,25 @@
     downloads: [
       { tag: "path", d: "M8 2.8v7M5.2 7.2L8 10l2.8-2.8M3 12.8h10" },
     ],
+    calendar: [
+      { tag: "rect", x: "2", y: "3.2", width: "12", height: "10.4", rx: "2.2" },
+      { tag: "path", d: "M2 6.4h12M5.2 1.8v2.5M10.8 1.8v2.5" },
+    ],
+    clock: [
+      { tag: "circle", cx: "8", cy: "8", r: "5.3" },
+      { tag: "path", d: "M8 5.1v3.1l2.1 1.3" },
+    ],
+    moon: [
+      { tag: "path", d: "M14 8.53A6 6 0 1 1 7.47 2 4.67 4.67 0 0 0 14 8.53z", fill: "currentColor", stroke: "none" },
+      { tag: "path", d: "M12.5 1.4l.5 1.2 1.2.5-1.2.5-.5 1.2-.5-1.2-1.2-.5 1.2-.5z", fill: "currentColor", stroke: "none" },
+    ],
+    sun: [
+      { tag: "circle", cx: "8", cy: "8", r: "2.6", fill: "currentColor", stroke: "none" },
+      { tag: "path", d: "M8 1.4v1.6M8 13v1.6M1.4 8h1.6M13 8h1.6M3.3 3.3l1.15 1.15M11.55 11.55l1.15 1.15M12.7 3.3l-1.15 1.15M4.45 11.55L3.3 12.7" },
+    ],
+    sparkle: [
+      { tag: "path", d: "M8 1.2C8.6 5 11 7.4 14.8 8 11 8.6 8.6 11 8 14.8 7.4 11 5 8.6 1.2 8 5 7.4 7.4 5 8 1.2z", fill: "currentColor", stroke: "none" },
+    ],
   };
 
   const DEFAULT_SHORTCUTS = [
@@ -457,6 +476,10 @@
 
     const now = new Date();
     let h = now.getHours();
+    $("nt-clock-wrap").setAttribute(
+      "data-phase",
+      h >= 6 && h < 18 ? "day" : "night"
+    );
     let greetingKey = "greetingNight";
     if (h >= 5 && h < 12) {
       greetingKey = "greetingMorning";
@@ -475,10 +498,26 @@
     $("nt-clock-hh").textContent = String(h).padStart(2, "0");
     $("nt-clock-mm").textContent = String(now.getMinutes()).padStart(2, "0");
     $("nt-clock-period").textContent = period;
-    $("nt-date").textContent = now.toLocaleDateString(
-      AyascellI18n.getLocale() === "en" ? "en-US" : "tr-TR",
-      { weekday: "long", day: "numeric", month: "long" }
-    );
+
+    const locale = AyascellI18n.getLocale() === "en" ? "en-US" : "tr-TR";
+    const datePart = now.toLocaleDateString(locale, {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
+    const weekdayPart = now.toLocaleDateString(locale, { weekday: "long" });
+    $("nt-date").textContent = `${datePart}, ${weekdayPart}`;
+    $("nt-date-compact").textContent = now.toLocaleDateString(locale, {
+      day: "numeric",
+      month: "long",
+      weekday: "long",
+    });
+    const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    $("nt-clock-next-date").textContent = tomorrow.toLocaleDateString(locale, {
+      day: "numeric",
+      month: "long",
+      weekday: "long",
+    });
   }
 
   function renderShortcuts() {
@@ -579,6 +618,17 @@
   $("nt-search-icon").replaceChildren(svg("search"));
   $("nt-search-btn").replaceChildren(svg("arrow"));
   $("nt-drawer-close").replaceChildren(svg("close"));
+  $("nt-clock-head-icon").replaceChildren(svg("calendar"));
+  $("nt-clock-next-icon").replaceChildren(svg("clock"));
+  const deco = $("nt-clock-deco");
+  const moonIcon = svg("moon");
+  moonIcon.classList.add("nt-deco-moon");
+  const sunIcon = svg("sun");
+  sunIcon.classList.add("nt-deco-sun");
+  deco.replaceChildren(moonIcon, sunIcon);
+  for (const el of document.querySelectorAll(".nt-sparkle")) {
+    el.replaceChildren(svg("sparkle"));
+  }
 
   // Events — always unified with Firefox's default search engine via gURLBar
   $("nt-search-form").addEventListener("submit", ev => {

@@ -6,10 +6,10 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (4-part version, e.g. v0.1.0.1)"
+        description: "Release tag (4-part version, e.g. v0.1.0.2)"
         required: true
         type: string
-        default: "v0.1.0.1"
+        default: "v0.1.0.2"
       draft:
         description: "Create the GitHub Release as a draft"
         required: true
@@ -427,6 +427,11 @@ jobs:
           - **Windows 10/11 x64:** \`AYASCELL-Browser-${VERSION}-win64-setup.exe\` (NSIS installer) or \`AYASCELL-Browser-${VERSION}-win64.zip\` (portable)
           - **Linux x86_64 (X11 & Wayland):** \`AYASCELL-Browser-${VERSION}-x86_64.AppImage\` (+ \`.zsync\`) or \`AYASCELL-Browser-${VERSION}-linux-x86_64.tar.xz\`
           - **Checksums:** \`SHA256SUMS.txt\`
+
+          ### What's new
+          - Redesigned New Tab page with soft tinted wave background, refreshed search bar, shortcuts and quick links.
+          - New **Boxed** clock style (calendar date header, day/night icon, next-day pill) and refreshed **Minimal** clock with scalloped backdrop.
+          - Default clock style remains **Minimal**; switch between Minimal and Boxed from Settings → Home or the New Tab customize panel.
 
           ### Notes
           - Windows installers are currently unsigned (SmartScreen may show a prompt: *More info -> Run anyway*). In-app \`.mar\` updates are cryptographically signed with AYASCELL's RSA key.
