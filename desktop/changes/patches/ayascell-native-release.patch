@@ -1,5 +1,5 @@
 diff --git a/browser/confvars.sh b/browser/confvars.sh
-index 6c27951bfaf5..7d1a5e13201b 100755
+index 6c27951bfa..4c75d96f60 100755
 --- a/browser/confvars.sh
 +++ b/browser/confvars.sh
 @@ -9,5 +9,5 @@
@@ -11,7 +11,7 @@ index 6c27951bfaf5..7d1a5e13201b 100755
 +MOZ_BRANDING_DIRECTORY=browser/branding/ayascell
 +MOZ_OFFICIAL_BRANDING_DIRECTORY=browser/branding/ayascell
 diff --git a/browser/installer/package-manifest.in b/browser/installer/package-manifest.in
-index 5936f8a8d9bd..d4b6a15c9b04 100644
+index 5936f8a8d9..2dbce328ea 100644
 --- a/browser/installer/package-manifest.in
 +++ b/browser/installer/package-manifest.in
 @@ -160,6 +160,7 @@
@@ -35,7 +35,7 @@ index 5936f8a8d9bd..d4b6a15c9b04 100644
  #endif
  
  ; [DevTools Startup Files]
-@@ -462,6 +469,5 @@
+@@ -462,6 +469,5 @@ bin/libfreebl_64int_3.so
  @BINPATH@/desktop-launcher/desktop-launcher@BIN_SUFFIX@
  #endif
  
@@ -44,16 +44,17 @@ index 5936f8a8d9bd..d4b6a15c9b04 100644
  @RESPATH@/distribution/*
 -#endif
 diff --git a/browser/moz.configure b/browser/moz.configure
-index 3ea3d88b9360..4f89a0c7f21e 100644
+index 3ea3d88b93..d7ae76cf24 100644
 --- a/browser/moz.configure
 +++ b/browser/moz.configure
-@@ -11,12 +11,17 @@ imply_option("MOZ_NORMANDY", True)
+@@ -11,12 +11,18 @@ imply_option("MOZ_NORMANDY", True)
  imply_option("MOZ_PROFILE_MIGRATOR", True)
  
  
 -imply_option("MOZ_APP_VENDOR", "Mozilla")
 +imply_option("MOZ_APP_VENDOR", "AYASCELL")
 +imply_option("MOZ_APP_PROFILE", "AYASCELL")
++imply_option("--with-app-basename", "AYASCELL Browser")
  imply_option("MOZ_APP_ID", "{ec8030f7-c20a-464f-9b0e-13a3a9e97384}")
 +imply_option("--with-distribution-id", "org.ayascell")
  # Include the DevTools client, not just the server (which is the default)
@@ -67,7 +68,7 @@ index 3ea3d88b9360..4f89a0c7f21e 100644
  with only_when(target_has_linux_kernel & compile_environment):
      option(env="MOZ_NO_PIE_COMPAT", help="Enable non-PIE wrapper")
 diff --git a/build/application.ini.in b/build/application.ini.in
-index 000000000000..111111111111
+index 6df13230a4..3e6dbdec6a 100644
 --- a/build/application.ini.in
 +++ b/build/application.ini.in
 @@ -52,5 +52,5 @@ ServerURL=@MOZ_CRASHREPORTER_URL@/submit?id=@MOZ_APP_ID@&version=@MOZ_APP_VERSIO
@@ -78,7 +79,7 @@ index 000000000000..111111111111
 +URL=https://@MOZ_APPUPDATE_HOST@/Ayascell-Browser/updates/%CHANNEL%/%BUILD_TARGET%/update.xml
  #endif
 diff --git a/toolkit/mozapps/update/updater/moz.build b/toolkit/mozapps/update/updater/moz.build
-index 7e362df573ab..9b8e1102a3c4 100644
+index 7e362df573..bcf2af65a8 100644
 --- a/toolkit/mozapps/update/updater/moz.build
 +++ b/toolkit/mozapps/update/updater/moz.build
 @@ -64,7 +64,7 @@ xpcshell_cert.script = "gen_cert_header.py:create_header"
@@ -91,7 +92,7 @@ index 7e362df573ab..9b8e1102a3c4 100644
      secondary_cert.inputs += ["release_secondary.der"]
  elif CONFIG["MOZ_UPDATE_CHANNEL"] in (
 diff --git a/toolkit/mozapps/update/updater/updater.cpp b/toolkit/mozapps/update/updater/updater.cpp
-index c215ed59cea1..b444454bb2f1 100644
+index c215ed59ce..b444454bb2 100644
 --- a/toolkit/mozapps/update/updater/updater.cpp
 +++ b/toolkit/mozapps/update/updater/updater.cpp
 @@ -3068,7 +3068,7 @@ static int CopyInstallDirToDestDir() {
@@ -103,7 +104,7 @@ index c215ed59cea1..b444454bb2f1 100644
  #endif
    copy_recursive_skiplist<SKIPLIST_COUNT> skiplist;
  #ifndef XP_MACOSX
-@@ -3076,5 +3076,9 @@ static int CopyInstallDirToDestDir() {
+@@ -3076,6 +3076,10 @@ static int CopyInstallDirToDestDir() {
    skiplist.append(1, gInstallDirPath, NS_T("updates/0"));
  #  ifdef XP_WIN
    skiplist.append(2, gInstallDirPath, NS_T("updated.update_in_progress.lock"));
@@ -113,3 +114,4 @@ index c215ed59cea1..b444454bb2f1 100644
 +  skiplist.append(3, gInstallDirPath, NS_T("updates.xml.tmp"));
  #  endif
  #endif
+ 

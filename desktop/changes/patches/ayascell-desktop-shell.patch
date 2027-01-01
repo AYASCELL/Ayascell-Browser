@@ -219,10 +219,31 @@ index c42b1a1a8d..01cd0c887a 100644
          if (closeWindow) {
            // We've already called beforeunload on all the relevant tabs if we get here,
 diff --git a/toolkit/components/extensions/Extension.sys.mjs b/toolkit/components/extensions/Extension.sys.mjs
-index c4344b8d87..43073c6de0 100644
+index c4344b8d87..61ceda1828 100644
 --- a/toolkit/components/extensions/Extension.sys.mjs
 +++ b/toolkit/components/extensions/Extension.sys.mjs
-@@ -4695,6 +4695,28 @@ export class Langpack extends ExtensionData {
+@@ -4668,7 +4668,10 @@ export class Langpack extends ExtensionData {
+ 
+   async startup() {
+     this.chromeRegistryHandle = null;
+-    if (this.startupData.chromeEntries.length) {
++    const chromeEntries = this.startupData.chromeEntries.filter(
++      entry => !(entry[0] === "locale" && entry[1] === "branding")
++    );
++    if (chromeEntries.length) {
+       const manifestURI = Services.io.newURI(
+         "manifest.json",
+         null,
+@@ -4676,7 +4679,7 @@ export class Langpack extends ExtensionData {
+       );
+       this.chromeRegistryHandle = lazy.aomStartup.registerChrome(
+         manifestURI,
+-        this.startupData.chromeEntries
++        chromeEntries
+       );
+     }
+ 
+@@ -4695,6 +4698,32 @@ export class Langpack extends ExtensionData {
        );
      });
  
@@ -234,6 +255,10 @@ index c4344b8d87..43073c6de0 100644
 +      "-brand-product-name = AYASCELL Browser",
 +      "-vendor-short-name = AYASCELL",
 +      'trademarkInfo = { " " }',
++      "-firefox-suggest-brand-name = AYASCELL Önerileri",
++      "-firefox-home-brand-name = AYASCELL Başlangıç",
++      "-firefoxview-brand-name = AYASCELL Görünüm",
++      "-firefoxlabs-brand-name = AYASCELL Labs",
 +      "",
 +    ].join("\n");
 +    fileSources.push(
@@ -251,7 +276,7 @@ index c4344b8d87..43073c6de0 100644
      L10nRegistry.getInstance().registerSources(fileSources);
  
      Langpack.activeLangpackIds.add(langpackId);
-@@ -4715,6 +4737,7 @@ export class Langpack extends ExtensionData {
+@@ -4715,6 +4744,7 @@ export class Langpack extends ExtensionData {
      const sourcesToRemove = Object.keys(
        this.startupData.l10nRegistrySources
      ).map(sourceName => `${sourceName}-${this.startupData.langpackId}`);

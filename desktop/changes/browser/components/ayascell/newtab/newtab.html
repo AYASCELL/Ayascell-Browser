@@ -11,7 +11,7 @@
   <link rel="icon" href="chrome://branding/content/icon32.png" />
   <link rel="stylesheet" href="chrome://ayascell/content/newtab/newtab.css" />
 </head>
-<body data-bg="tint">
+<body data-bg="tint" data-clock-style="minimal">
   <div class="nt-scrim" aria-hidden="true">
     <svg class="nt-waves" viewBox="0 0 1440 900" preserveAspectRatio="none">
       <path class="nt-wave nt-wave-a" d="M0 0H560C470 240 260 400 0 458Z" />
@@ -26,6 +26,15 @@
     <section class="nt-clock-wrap" id="nt-clock-wrap" data-style="minimal">
       <div class="nt-greeting" id="nt-greeting"></div>
       <div class="nt-clock" id="nt-clock">
+        <div class="nt-clock-face">
+          <span class="nt-digit-card" id="nt-clock-hh">00</span>
+          <span class="nt-clock-colon" aria-hidden="true">:</span>
+          <span class="nt-digit-card" id="nt-clock-mm">00</span>
+          <span class="nt-clock-period" id="nt-clock-period"></span>
+        </div>
+        <div class="nt-date" id="nt-date"></div>
+      </div>
+      <div class="nt-clock-modern" id="nt-clock-modern">
         <div class="nt-clock-card">
           <svg class="nt-clock-blob" viewBox="0 0 420 190" preserveAspectRatio="none" aria-hidden="true">
             <path d="M210.0 35.0Q265.2 19.0 303.0 44.5Q361.1 41.0 366.5 70.1Q402.0 84.0 380.2 103.5Q391.0 128.9 340.0 134.3Q315.4 161.0 258.5 152.6Q210.0 178.2 161.5 152.6Q105.1 160.3 80.0 134.3Q29.9 128.6 39.8 103.5Q16.0 83.7 53.5 70.1Q58.9 41.0 117.0 44.5Q155.1 19.8 210.0 35.0Z" />
@@ -33,14 +42,14 @@
           <div class="nt-clock-deco" id="nt-clock-deco" aria-hidden="true"></div>
           <div class="nt-clock-head">
             <span class="nt-clock-head-icon" id="nt-clock-head-icon" aria-hidden="true"></span>
-            <span class="nt-date" id="nt-date"></span>
+            <span class="nt-date-modern" id="nt-date-modern"></span>
             <span class="nt-date-compact" id="nt-date-compact"></span>
           </div>
           <div class="nt-clock-face">
-            <span class="nt-digit-card" id="nt-clock-hh">00</span>
+            <span class="nt-digit-card" id="nt-clock-m-hh">00</span>
             <span class="nt-clock-colon" aria-hidden="true">:</span>
-            <span class="nt-digit-card" id="nt-clock-mm">00</span>
-            <span class="nt-clock-period" id="nt-clock-period"></span>
+            <span class="nt-digit-card" id="nt-clock-m-mm">00</span>
+            <span class="nt-clock-period" id="nt-clock-m-period"></span>
           </div>
           <div class="nt-clock-next" id="nt-clock-next">
             <span class="nt-clock-rule" aria-hidden="true"></span>
@@ -57,7 +66,7 @@
     </section>
 
     <header class="nt-brand">
-      <img class="nt-logo" src="chrome://branding/content/about-logo@2x.png" alt="AYASCELL Browser" width="42" height="42" />
+      <img class="nt-logo" src="chrome://branding/content/about-logo@2x.png" alt="AYASCELL Browser" width="38" height="38" />
       <h1 class="nt-wordmark">AYASCELL <span class="nt-wordmark-accent">BROWSER</span></h1>
     </header>
 
@@ -115,8 +124,10 @@
     <div class="nt-opt-group">
       <span class="nt-opt-label" id="nt-lbl-clock-style">Saat Stili</span>
       <select class="nt-select" id="nt-opt-clock-style">
-        <option value="boxed">Kutulu</option>
         <option value="minimal">Minimal</option>
+        <option value="boxed">Kutulu</option>
+        <option value="card">Kart</option>
+        <option value="blob">Bulut</option>
       </select>
     </div>
 

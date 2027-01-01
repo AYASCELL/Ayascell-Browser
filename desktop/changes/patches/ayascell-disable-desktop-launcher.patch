@@ -1,8 +1,17 @@
 diff --git a/browser/installer/windows/nsis/installer.nsi b/browser/installer/windows/nsis/installer.nsi
-index 785e5ccfba..159ef1e3b0 100755
+index 785e5ccfba..e9cb63f7ce 100755
 --- a/browser/installer/windows/nsis/installer.nsi
 +++ b/browser/installer/windows/nsis/installer.nsi
-@@ -673,6 +673,10 @@ Section "-Application" APP_IDX
+@@ -77,8 +77,6 @@ Var PostSigningData
+ ; are a member of the Administrators group.
+ !define NONADMIN_ELEVATE
+ 
+-!define AbortSurveyURL "http://www.kampyle.com/feedback_form/ff-feedback-form.php?site_code=8166124&form_id=12116&url="
+-
+ ; Other included files may depend upon these includes!
+ ; The following includes are provided by NSIS.
+ !include FileFunc.nsh
+@@ -673,6 +671,10 @@ Section "-Application" APP_IDX
      ${EndIf}
    ${EndIf}
  
@@ -13,8 +22,82 @@ index 785e5ccfba..159ef1e3b0 100755
  !ifdef MOZ_OPTIONAL_EXTENSIONS
    ${If} ${FileExists} "$INSTDIR\distribution\optional-extensions"
      ${LogHeader} "Installing optional extensions if requested"
+@@ -850,72 +852,15 @@ Section "-InstallEndCleanup"
+ SectionEnd
+ 
+ ################################################################################
+-# Install Abort Survey Functions
++# Abort Confirmation
+ 
+ Function CustomAbort
+-  ${If} "${AB_CD}" == "en-US"
+-  ${AndIf} "$PageName" != ""
+-  ${AndIf} ${FileExists} "$EXEDIR\core\distribution\distribution.ini"
+-    ReadINIStr $0 "$EXEDIR\core\distribution\distribution.ini" "Global" "about"
+-    ClearErrors
+-    ${WordFind} "$0" "Funnelcake" "E#" $1
+-    ${Unless} ${Errors}
+-      ; Yes = fill out the survey and exit, No = don't fill out survey and exit,
+-      ; Cancel = don't exit.
+-      MessageBox MB_YESNO|MB_ICONEXCLAMATION \
+-                 "Would you like to tell us why you are canceling this installation?" \
+-                 IDYes +1 IDNO CustomAbort_finish
+-      ${If} "$PageName" == "Welcome"
+-          GetFunctionAddress $0 AbortSurveyWelcome
+-      ${ElseIf} "$PageName" == "Options"
+-          GetFunctionAddress $0 AbortSurveyOptions
+-      ${ElseIf} "$PageName" == "Directory"
+-          GetFunctionAddress $0 AbortSurveyDirectory
+-      ${ElseIf} "$PageName" == "Shortcuts"
+-          GetFunctionAddress $0 AbortSurveyShortcuts
+-      ${ElseIf} "$PageName" == "Summary"
+-          GetFunctionAddress $0 AbortSurveySummary
+-      ${EndIf}
+-      ClearErrors
+-      ${GetParameters} $1
+-      ${GetOptions} "$1" "/UAC:" $2
+-      ${If} ${Errors}
+-        Call $0
+-      ${Else}
+-        UAC::ExecCodeSegment $0
+-      ${EndIf}
+-
+-      CustomAbort_finish:
+-      Return
+-    ${EndUnless}
+-  ${EndIf}
+-
+   MessageBox MB_YESNO|MB_ICONEXCLAMATION "$(MOZ_MUI_TEXT_ABORTWARNING)" \
+              IDYES +1 IDNO +2
+   Return
+   Abort
+ FunctionEnd
+ 
+-Function AbortSurveyWelcome
+-  ExecShell "open" "${AbortSurveyURL}step1"
+-FunctionEnd
+-
+-Function AbortSurveyOptions
+-  ExecShell "open" "${AbortSurveyURL}step2"
+-FunctionEnd
+-
+-Function AbortSurveyDirectory
+-  ExecShell "open" "${AbortSurveyURL}step3"
+-FunctionEnd
+-
+-Function AbortSurveyShortcuts
+-  ExecShell "open" "${AbortSurveyURL}step4"
+-FunctionEnd
+-
+-Function AbortSurveySummary
+-  ExecShell "open" "${AbortSurveyURL}step5"
+-FunctionEnd
+-
+ ################################################################################
+ # Helper Functions
+ 
 diff --git a/browser/installer/windows/nsis/shared.nsh b/browser/installer/windows/nsis/shared.nsh
-index b81c7ef59b..d57dadd836 100755
+index b81c7ef59b..86b7c87f4b 100755
 --- a/browser/installer/windows/nsis/shared.nsh
 +++ b/browser/installer/windows/nsis/shared.nsh
 @@ -123,6 +123,46 @@ Function InstallDesktopLauncher
@@ -64,6 +147,24 @@ index b81c7ef59b..d57dadd836 100755
  ; Adds shortcuts for this installation. This should also add the application
  ; to Open With for the file types the application handles (bug 370480).
  !macro ShowShortcuts
+@@ -653,7 +693,7 @@ FunctionEnd
+   IntOp $R2 $R2 & 0x0000FFFF ; $R2 now contains major version
+   IntOp $R3 $R0 & 0x0000FFFF ; $R3 now contains minor version
+ 
+-  ${WriteRegStr2} $RegHive "$0" "DisplayVersion" "${AppVersion}" 0
++  ${WriteRegStr2} $RegHive "$0" "DisplayVersion" "${AppVersionDisplay}" 0
+   ${WriteRegStr2} $RegHive "$0" "VersionMajor" "$R2" 0
+   ${WriteRegStr2} $RegHive "$0" "VersionMinor" "$R3" 0
+ 
+@@ -701,7 +741,7 @@ FunctionEnd
+     ${WriteRegStr2} $RegHive "$0" "DisplayName" "${BrandFullNameInternal}$3 (${ARCH} ${AB_CD})" 0
+     ${WriteRegStr2} $RegHive "$0" "HelpLink" "${HelpLink}" 0
+     ${WriteRegStr2} $RegHive "$0" "InstallLocation" "$8" 0
+-    ${WriteRegStr2} $RegHive "$0" "Publisher" "Mozilla" 0
++    ${WriteRegStr2} $RegHive "$0" "Publisher" "${CompanyName}" 0
+     ${WriteRegStr2} $RegHive "$0" "UninstallString" "$\"$8\uninstall\helper.exe$\"" 0
+     DeleteRegValue SHCTX "$0" "URLInfoAbout"
+ ; Don't add URLUpdateInfo which is the release notes url except for the release
 diff --git a/browser/installer/windows/nsis/uninstaller_helpers.nsh b/browser/installer/windows/nsis/uninstaller_helpers.nsh
 index 587c2e1242..3142b6e02c 100644
 --- a/browser/installer/windows/nsis/uninstaller_helpers.nsh

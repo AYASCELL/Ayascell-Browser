@@ -27,7 +27,15 @@ SKIP_COPY = {"README.md"}
 
 
 def run_git(*args: str, cwd: Path = ENGINE, check: bool = True) -> subprocess.CompletedProcess[str]:
-    proc = subprocess.run(["git", *args], cwd=cwd, text=True, capture_output=True, check=False)
+    proc = subprocess.run(
+        ["git", *args],
+        cwd=cwd,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        capture_output=True,
+        check=False,
+    )
     if check and proc.returncode != 0:
         sys.exit(f"ay: git {' '.join(args)} failed:\n{proc.stderr.strip()}")
     return proc
@@ -161,7 +169,7 @@ def cmd_refresh(_args: argparse.Namespace) -> None:
     for rel in sorted(touched_patches):
         files = patch_files(CHANGES / rel)
         diff = run_git("diff", BASE_TAG, "--", *files).stdout
-        (CHANGES / rel).write_text(diff, encoding="utf-8")
+        (CHANGES / rel).write_text(diff, encoding="utf-8", newline="\n")
         print(f"ay: refreshed patch {rel}")
 
 

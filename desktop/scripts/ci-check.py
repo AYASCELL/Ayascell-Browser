@@ -316,9 +316,15 @@ def check_native_release_assets() -> tuple[str, str]:
     locale_overlay = (
         ROOT / "desktop" / "changes" / "browser" / "locales" / "en-US" / "installer" / "custom.properties"
     )
+    locale_text = (
+        locale_overlay.read_text(encoding="utf-8", errors="replace")
+        if locale_overlay.is_file()
+        else ""
+    )
     if (
         not locale_overlay.is_file()
-        or "Tell AYASCELL" not in locale_overlay.read_text(encoding="utf-8", errors="replace")
+        or "REG_APP_DESC=" not in locale_text
+        or "UN_SURVEY_CHECKBOX_LABEL" in locale_text
     ):
         problems.append("missing AYASCELL installer custom.properties overlay")
 

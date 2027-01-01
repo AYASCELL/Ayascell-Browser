@@ -423,8 +423,10 @@
     $("nt-wall-remove").textContent = t("wallpaperRemoveBtn");
     $("nt-lbl-clock").textContent = t("newtabShowClockLabel");
     $("nt-lbl-clock-style").textContent = t("newtabClockStyleLabel");
-    $("nt-opt-clock-style").options[0].textContent = t("newtabClockBoxed");
-    $("nt-opt-clock-style").options[1].textContent = t("newtabClockMinimal");
+    $("nt-opt-clock-style").options[0].textContent = t("newtabClockMinimal");
+    $("nt-opt-clock-style").options[1].textContent = t("newtabClockBoxed");
+    $("nt-opt-clock-style").options[2].textContent = t("newtabClockCard");
+    $("nt-opt-clock-style").options[3].textContent = t("newtabClockBlob");
     $("nt-lbl-clock-fmt").textContent = t("newtabClockFormatLabel");
     $("nt-opt-clock-fmt").options[0].textContent = t("newtabClock24");
     $("nt-opt-clock-fmt").options[1].textContent = t("newtabClock12");
@@ -455,16 +457,23 @@
     );
   }
 
+  const CLOCK_STYLES = new Set(["minimal", "boxed", "card", "blob"]);
+
+  function normalizeClockStyle(rawStyle) {
+    return CLOCK_STYLES.has(rawStyle) ? rawStyle : "minimal";
+  }
+
   function updateClock() {
     const showClock = Services.prefs.getBoolPref(PREF_SHOW_CLOCK, true);
     const rawStyle = Services.prefs.getStringPref(PREF_CLOCK_STYLE, "minimal");
-    const clockStyle = rawStyle === "boxed" ? "boxed" : "minimal";
+    const clockStyle = normalizeClockStyle(rawStyle);
     const clockFmt = Services.prefs.getStringPref(PREF_CLOCK_FORMAT, "24");
     const showGreeting = Services.prefs.getBoolPref(PREF_SHOW_GREETING, true);
     const showQuickBar = Services.prefs.getBoolPref(PREF_SHOW_QUICKBAR, true);
 
     $("nt-clock-wrap").hidden = !showClock;
     $("nt-clock-wrap").setAttribute("data-style", clockStyle);
+    document.body.setAttribute("data-clock-style", clockStyle);
     $("nt-quickbar").hidden = !showQuickBar;
     $("nt-greeting").hidden = !showGreeting;
 
@@ -475,49 +484,64 @@
     $("nt-opt-quickbar").checked = showQuickBar;
 
     const now = new Date();
-    let h = now.getHours();
+    let hours = now.getHours();
     $("nt-clock-wrap").setAttribute(
       "data-phase",
-      h >= 6 && h < 18 ? "day" : "night"
+      hours >= 6 && hours < 18 ? "day" : "night"
     );
     let greetingKey = "greetingNight";
-    if (h >= 5 && h < 12) {
+    if (hours >= 5 && hours < 12) {
       greetingKey = "greetingMorning";
-    } else if (h >= 12 && h < 18) {
+    } else if (hours >= 12 && hours < 18) {
       greetingKey = "greetingAfternoon";
-    } else if (h >= 18 && h < 23) {
+    } else if (hours >= 18 && hours < 23) {
       greetingKey = "greetingEvening";
     }
     $("nt-greeting").textContent = t(greetingKey);
 
     let period = "";
     if (clockFmt === "12") {
-      period = h >= 12 ? "PM" : "AM";
-      h = h % 12 || 12;
+      period = hours >= 12 ? "PM" : "AM";
+      hours = hours % 12 || 12;
     }
-    $("nt-clock-hh").textContent = String(h).padStart(2, "0");
-    $("nt-clock-mm").textContent = String(now.getMinutes()).padStart(2, "0");
+    const hh = String(hours).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    $("nt-clock-hh").textContent = hh;
+    $("nt-clock-mm").textContent = mm;
     $("nt-clock-period").textContent = period;
+    $("nt-clock-m-hh").textContent = hh;
+    $("nt-clock-m-mm").textContent = mm;
+    $("nt-clock-m-period").textContent = period;
 
     const locale = AyascellI18n.getLocale() === "en" ? "en-US" : "tr-TR";
+    $("nt-date").textContent = now.toLocaleDateString(locale, {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+    });
+
     const datePart = now.toLocaleDateString(locale, {
       day: "numeric",
       month: "long",
       year: "numeric",
     });
     const weekdayPart = now.toLocaleDateString(locale, { weekday: "long" });
-    $("nt-date").textContent = `${datePart}, ${weekdayPart}`;
-    $("nt-date-compact").textContent = now.toLocaleDateString(locale, {
+    $("nt-date-modern").textContent = `${datePart}, ${weekdayPart}`;
+    const compact = {
       day: "numeric",
       month: "long",
       weekday: "long",
-    });
-    const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-    $("nt-clock-next-date").textContent = tomorrow.toLocaleDateString(locale, {
-      day: "numeric",
-      month: "long",
-      weekday: "long",
-    });
+    };
+    $("nt-date-compact").textContent = now.toLocaleDateString(locale, compact);
+    const tomorrow = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() + 1
+    );
+    $("nt-clock-next-date").textContent = tomorrow.toLocaleDateString(
+      locale,
+      compact
+    );
   }
 
   function renderShortcuts() {
