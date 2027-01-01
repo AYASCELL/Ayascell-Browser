@@ -6,10 +6,10 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (4-part version, e.g. v0.1.0.2)"
+        description: "Release tag (4-part version, e.g. v0.1.0.1)"
         required: true
         type: string
-        default: "v0.1.0.2"
+        default: "v0.1.0.1"
       draft:
         description: "Create the GitHub Release as a draft"
         required: true
@@ -430,8 +430,8 @@ jobs:
 
           ### What's new
           - Redesigned New Tab page with soft tinted wave background, refreshed search bar, shortcuts and quick links.
-          - New **Boxed** clock style (calendar date header, day/night icon, next-day pill) and refreshed **Minimal** clock with scalloped backdrop.
-          - Default clock style remains **Minimal**; switch between Minimal and Boxed from Settings → Home or the New Tab customize panel.
+          - Four clock styles: **Minimal** (default), **Boxed**, **Card**, and **Cloud** — switch from Settings → Home or the New Tab customize panel.
+          - Expanded AYASCELL branding across Windows version info, installer, updater, and Maintenance Service.
 
           ### Notes
           - Windows installers are currently unsigned (SmartScreen may show a prompt: *More info -> Run anyway*). In-app \`.mar\` updates are cryptographically signed with AYASCELL's RSA key.
