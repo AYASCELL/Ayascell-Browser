@@ -279,6 +279,60 @@ body[data-bg="image"] .nt-scrim {
 }
 
 /* ---------- Additional Clock Styles: Kart (card) & Bulut (blob) ---------- */
+.nt-waves {
+  display: none;
+  width: 100%;
+  height: 100%;
+}
+
+body[data-bg="tint"]:is([data-clock-style="card"], [data-clock-style="blob"]) .nt-waves {
+  display: block;
+}
+
+.nt-wave {
+  stroke: none;
+}
+
+.nt-wave-a {
+  fill: light-dark(
+    oklch(0.94 calc(0.05 * var(--ay-tint)) var(--ay-hue)),
+    oklch(0.2 calc(0.035 * var(--ay-tint)) var(--ay-hue))
+  );
+  opacity: 0.85;
+}
+
+.nt-wave-b {
+  fill: light-dark(
+    oklch(0.952 calc(0.035 * var(--ay-tint)) calc(var(--ay-hue) + 14)),
+    oklch(0.19 calc(0.03 * var(--ay-tint)) calc(var(--ay-hue) + 14))
+  );
+  opacity: 0.8;
+}
+
+.nt-wave-c {
+  fill: light-dark(
+    oklch(0.9 calc(0.075 * var(--ay-tint)) calc(var(--ay-hue) + 6)),
+    oklch(0.235 calc(0.055 * var(--ay-tint)) calc(var(--ay-hue) + 6))
+  );
+  opacity: 0.78;
+}
+
+.nt-wave-d {
+  fill: light-dark(
+    oklch(0.855 calc(0.095 * var(--ay-tint)) calc(var(--ay-hue) + 2)),
+    oklch(0.265 calc(0.065 * var(--ay-tint)) calc(var(--ay-hue) + 2))
+  );
+  opacity: 0.6;
+}
+
+.nt-wave-e {
+  fill: light-dark(
+    oklch(0.925 calc(0.055 * var(--ay-tint)) calc(var(--ay-hue) + 16)),
+    oklch(0.205 calc(0.04 * var(--ay-tint)) calc(var(--ay-hue) + 16))
+  );
+  opacity: 0.6;
+}
+
 .nt-clock-modern {
   display: none;
   position: relative;
@@ -1097,6 +1151,14 @@ body[data-bg="image"] :is(.nt-date, .nt-search, .nt-suggestions, .nt-tile, .nt-q
 
 .nt-seg-clock {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.nt-seg-theme {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.nt-seg-bg .nt-seg-btn:last-child {
+  grid-column: 1 / -1;
 }
 
 .nt-seg-btn {

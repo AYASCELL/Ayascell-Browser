@@ -6,10 +6,10 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (4-part version, e.g. v0.1.0.2)"
+        description: "Release tag (4-part version, e.g. v0.1.0.3)"
         required: true
         type: string
-        default: "v0.1.0.2"
+        default: "v0.1.0.3"
       draft:
         description: "Create the GitHub Release as a draft"
         required: true
@@ -429,9 +429,10 @@ jobs:
           - **Checksums:** \`SHA256SUMS.txt\`
 
           ### What's new
-          - Redesigned New Tab page with dynamic tinted background, refreshed search bar, shortcuts and quick links.
-          - Three clock styles: **Minimal** (default), **Card**, and **Cloud** — switch from Settings → Home or the New Tab customize panel.
-          - Expanded AYASCELL branding across Windows version info, installer, updater, and Maintenance Service.
+          - Classic \`profiles.ini\` profiles with the AYASCELL profile switcher; Firefox's selectable-profile selector is disabled.
+          - Sidebar tab multi-selection drag & drop (Ctrl/Shift selection, reorder, group, Split View, detach to new window), plus middle-click close, double-click close, and Alt+click split.
+          - New Tab customization now includes System/Light/Dark theme buttons and AyasTools as the default shortcut.
+          - Fixed the left titlebar gap in windowed mode.
 
           ### Notes
           - Windows installers are currently unsigned (SmartScreen may show a prompt: *More info -> Run anyway*). In-app \`.mar\` updates are cryptographically signed with AYASCELL's RSA key.

@@ -12,7 +12,7 @@ if ([string]::IsNullOrWhiteSpace($Version)) {
     $Version = (Get-Content -Path $versionFile -Raw -Encoding UTF8).Trim()
   }
   if ([string]::IsNullOrWhiteSpace($Version)) {
-    $Version = "0.1.0.2"
+    $Version = "0.1.0.3"
   }
 }
 

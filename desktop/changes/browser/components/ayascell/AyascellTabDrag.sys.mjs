@@ -6,8 +6,10 @@
  * AYASCELL Chrome-Style Tab Drag & Drop + Smart Split View / Tab Group Choice
  * - Sidebar tab list drag & drop (also accepts drags originating from top strip).
  * - Reorder tabs, reorder panes inside the same Split View, extract out of
- *   Tab Groups / Split Views, drop onto Group / Split headers, or drag outside
- *   the browser window to detach into a new window.
+ *   Tab Groups / Split Views, drop onto Group / Split headers, or drag out of
+ *   the sidebar tab list to detach into a new window.
+ * - Multi-selected tab sets move together for reorder, group/split combine and
+ *   detach-to-window.
  * - Center-drop onto a tab or Split View opens a crisp choice popover:
  *   Split View vs Tab Group.
  * - Capture-phase drop enhancement on #tabbrowser-tabs keeps Firefox's native
@@ -192,6 +194,35 @@ class AyascellTabDragController {
     return this.ayWin._getTabWorkspaceId(tab) === this.ayWin._activeWorkspaceId;
   }
 
+  _sourceTabs(tab) {
+    if (!tab) {
+      return [];
+    }
+    const out = [];
+    const push = t => {
+      if (t && !t.closing && !out.includes(t)) {
+        out.push(t);
+      }
+    };
+    try {
+      if (tab.multiselected) {
+        for (const t of this.gBrowser.selectedTabs || []) {
+          push(t);
+        }
+      }
+    } catch {}
+    if (!out.length) {
+      push(tab);
+    }
+    return out;
+  }
+
+  _movableSources(sourceTab, targetTab) {
+    return this._sourceTabs(sourceTab).filter(
+      t => t !== targetTab && !t.pinned && !t.closing
+    );
+  }
+
   _nextGroupColor() {
     const existing = this.gBrowser?.tabGroups?.length || 0;
     return GROUP_COLOR_CYCLE[existing % GROUP_COLOR_CYCLE.length];
@@ -255,10 +286,17 @@ class AyascellTabDragController {
     ) {
       return;
     }
+    const sources = this._movableSources(sourceTab, targetTab);
+    if (!sources.length || sources.includes(targetTab)) {
+      return;
+    }
     if (
       this.ayWin?._getTabWorkspaceId &&
-      this.ayWin._getTabWorkspaceId(sourceTab) !==
-        this.ayWin._getTabWorkspaceId(targetTab)
+      sources.some(
+        t =>
+          this.ayWin._getTabWorkspaceId(t) !==
+          this.ayWin._getTabWorkspaceId(targetTab)
+      )
     ) {
       return;
     }
@@ -269,11 +307,18 @@ class AyascellTabDragController {
     );
 
     const targetSv = targetTab.splitview;
-    const sameSplit = Boolean(targetSv && sourceTab.splitview === targetSv);
+    const pendingSplit = targetSv
+      ? sources.filter(t => t.splitview !== targetSv)
+      : sources;
+    if (targetSv && !pendingSplit.length) {
+      return;
+    }
     const splitFull = Boolean(
-      targetSv && !sameSplit && targetSv.tabs.length >= MAX_SPLIT_PANES
+      targetSv && targetSv.tabs.length + pendingSplit.length > MAX_SPLIT_PANES
     );
-    const splitDisabled = sameSplit || splitFull;
+    const splitDisabled = targetSv
+      ? splitFull
+      : 1 + sources.length > MAX_SPLIT_PANES;
     const splitLabel = splitFull
       ? this.t("dropChoiceSplitFull")
       : targetSv
@@ -301,7 +346,9 @@ class AyascellTabDragController {
     });
 
     const targetGrp = targetTab.group;
-    const sameGroup = Boolean(targetGrp && sourceTab.group === targetGrp);
+    const sameGroup = Boolean(
+      targetGrp && sources.every(t => t.group === targetGrp)
+    );
     const grpLabel = targetGrp
       ? this.t("dropChoiceGroupAdd")
       : this.t("dropChoiceGroup");
@@ -340,18 +387,35 @@ class AyascellTabDragController {
 
   _combineIntoSplitView(sourceTab, targetTab) {
     try {
-      this.ayWin?._memorySaver?.wakeHomeTab?.(sourceTab);
-      this.ayWin?._memorySaver?.wakeHomeTab?.(targetTab);
-      if (sourceTab.splitview && sourceTab.splitview !== targetTab.splitview) {
-        this.ayWin?._splitView?.removePane(sourceTab);
+      const sources = this._movableSources(sourceTab, targetTab);
+      if (!sources.length) {
+        return;
       }
+      this.ayWin?._memorySaver?.wakeHomeTab?.(targetTab);
       if (targetTab.splitview) {
-        this.ayWin?._splitView?.addPane(sourceTab, targetTab.splitview);
-      } else {
-        if (sourceTab.group && sourceTab.group !== targetTab.group) {
-          this.gBrowser.ungroupTab(sourceTab);
+        const targetSv = targetTab.splitview;
+        const room = Math.max(0, MAX_SPLIT_PANES - targetSv.tabs.length);
+        for (const tab of sources
+          .filter(t => t.splitview !== targetSv)
+          .slice(0, room)) {
+          this.ayWin?._memorySaver?.wakeHomeTab?.(tab);
+          if (tab.splitview) {
+            this.ayWin?._splitView?.removePane(tab);
+          }
+          this.ayWin?._splitView?.addPane(tab, targetSv);
         }
-        const sv = this.gBrowser.addTabSplitView([targetTab, sourceTab], {
+      } else {
+        const picked = sources.slice(0, MAX_SPLIT_PANES - 1);
+        for (const tab of picked) {
+          this.ayWin?._memorySaver?.wakeHomeTab?.(tab);
+          if (tab.splitview) {
+            this.ayWin?._splitView?.removePane(tab);
+          }
+          if (tab.group && tab.group !== targetTab.group) {
+            this.gBrowser.ungroupTab(tab);
+          }
+        }
+        const sv = this.gBrowser.addTabSplitView([targetTab, ...picked], {
           insertBefore: targetTab,
         });
         if (sv) {
@@ -370,14 +434,23 @@ class AyascellTabDragController {
 
   _combineIntoTabGroup(sourceTab, targetTab) {
     try {
-      if (sourceTab.splitview && !targetTab.splitview) {
-        this.ayWin?._splitView?.removePane(sourceTab);
+      const sources = this._movableSources(sourceTab, targetTab);
+      const toAdd = sources.filter(t => t.group !== targetTab.group);
+      if (!toAdd.length) {
+        return;
+      }
+      if (!targetTab.splitview) {
+        for (const tab of toAdd) {
+          if (tab.splitview) {
+            this.ayWin?._splitView?.removePane(tab);
+          }
+        }
       }
       if (targetTab.group) {
-        targetTab.group.addTabs([sourceTab]);
+        targetTab.group.addTabs(toAdd);
         targetTab.group.collapsed = false;
       } else {
-        this.gBrowser.addTabGroup([targetTab, sourceTab], {
+        this.gBrowser.addTabGroup([targetTab, ...toAdd], {
           insertBefore: targetTab,
           isUserTriggered: true,
           color: this._nextGroupColor(),
@@ -396,10 +469,21 @@ class AyascellTabDragController {
     }
     const row = ev.target.closest(".ay-ws-tab-item");
     if (row?._ayTab && !row._ayTab.closing) {
-      this._drag = { kind: "tab", tab: row._ayTab, handled: false };
+      const tab = row._ayTab;
+      try {
+        if (!tab.multiselected && this.gBrowser.multiSelectedTabsCount > 0) {
+          this.gBrowser.clearMultiSelectedTabs();
+        }
+      } catch {}
+      this._drag = { kind: "tab", tab, handled: false };
       ev.dataTransfer.effectAllowed = "move";
       ev.dataTransfer.setData("text/x-ayascell-tab", "1");
-      row.classList.add("ay-dragging");
+      const sources = this._sourceTabs(tab);
+      for (const r of this.listEl.querySelectorAll(".ay-ws-tab-item")) {
+        if (r._ayTab === tab || sources.includes(r._ayTab)) {
+          r.classList.add("ay-dragging");
+        }
+      }
       return;
     }
     const svHeader = ev.target.closest(".ay-sv-sb-header");
@@ -429,8 +513,11 @@ class AyascellTabDragController {
     ev.preventDefault();
     ev.dataTransfer.dropEffect = "move";
 
+    const sources = draggedTab ? this._sourceTabs(draggedTab) : [];
+    const movable = sources.filter(t => !t.pinned && !t.closing);
+
     const grpHeader = ev.target.closest(".ay-tg-header");
-    if (grpHeader?._ayGroup && draggedTab && !draggedTab.pinned) {
+    if (grpHeader?._ayGroup && movable.length) {
       const card = grpHeader.closest(".ay-tg-card");
       if (card) {
         card.setAttribute("data-drop-into", "true");
@@ -439,9 +526,9 @@ class AyascellTabDragController {
     }
 
     const svHeader = ev.target.closest(".ay-sv-sb-header");
-    if (svHeader?._aySplitView && draggedTab && !draggedTab.pinned) {
+    if (svHeader?._aySplitView && movable.length) {
       const sv = svHeader._aySplitView;
-      if (sv !== draggedTab.splitview) {
+      if (movable.some(t => t.splitview !== sv)) {
         const card = svHeader.closest(".ay-sv-sidebar-card");
         if (card) {
           card.setAttribute(
@@ -454,14 +541,14 @@ class AyascellTabDragController {
     }
 
     const row = ev.target.closest(".ay-ws-tab-item");
-    if (row?._ayTab && draggedTab && row._ayTab !== draggedTab) {
+    if (row?._ayTab && draggedTab && !sources.includes(row._ayTab)) {
       const rect = row.getBoundingClientRect();
       const ratio = (ev.clientY - rect.top) / Math.max(1, rect.height);
       if (ratio < 0.28) {
         row.setAttribute("data-drop-pos", "before");
       } else if (ratio > 0.72) {
         row.setAttribute("data-drop-pos", "after");
-      } else if (!draggedTab.pinned && !row._ayTab.pinned) {
+      } else if (movable.length && !row._ayTab.pinned) {
         row.setAttribute("data-drop-pos", "onto");
         row.setAttribute("data-drop-badge", this.t("dropBadgeCombine"));
       } else {
@@ -470,7 +557,7 @@ class AyascellTabDragController {
       return;
     }
 
-    if (draggedTab && (draggedTab.group || draggedTab.splitview)) {
+    if (sources.some(t => t.group || t.splitview)) {
       this.listEl.setAttribute("data-drop-ungroup", "true");
       this.listEl.setAttribute("data-drop-badge", this.t("dropBadgeUngroup"));
     }
@@ -524,25 +611,40 @@ class AyascellTabDragController {
       return;
     }
 
+    const allSources = this._sourceTabs(draggedTab);
+    const movable = allSources.filter(t => !t.pinned && !t.closing);
+    const targetTab =
+      row?._ayTab && !allSources.includes(row._ayTab) ? row._ayTab : null;
+
     try {
-      if (grpHeader?._ayGroup && !draggedTab.pinned) {
+      if (grpHeader?._ayGroup && movable.length) {
         const grp = grpHeader._ayGroup;
-        if (draggedTab.splitview) {
-          this.ayWin?._splitView?.removePane(draggedTab);
-        }
-        grp.addTabs([draggedTab]);
-        grp.collapsed = false;
-      } else if (svHeader?._aySplitView && !draggedTab.pinned) {
-        const sv = svHeader._aySplitView;
-        if (sv !== draggedTab.splitview && sv.tabs.length < MAX_SPLIT_PANES) {
-          if (draggedTab.splitview) {
-            this.ayWin?._splitView?.removePane(draggedTab);
+        const toAdd = movable.filter(t => t.group !== grp);
+        if (toAdd.length) {
+          for (const tab of toAdd) {
+            if (tab.splitview) {
+              this.ayWin?._splitView?.removePane(tab);
+            }
           }
-          this.ayWin?._memorySaver?.wakeHomeTab?.(draggedTab);
-          this.ayWin?._splitView?.addPane(draggedTab, sv);
+          grp.addTabs(toAdd);
+          grp.collapsed = false;
         }
-      } else if (row?._ayTab && row._ayTab !== draggedTab) {
-        const targetTab = row._ayTab;
+      } else if (svHeader?._aySplitView && movable.length) {
+        const sv = svHeader._aySplitView;
+        for (const tab of movable) {
+          if (sv.tabs.length >= MAX_SPLIT_PANES) {
+            break;
+          }
+          if (tab.splitview === sv) {
+            continue;
+          }
+          if (tab.splitview) {
+            this.ayWin?._splitView?.removePane(tab);
+          }
+          this.ayWin?._memorySaver?.wakeHomeTab?.(tab);
+          this.ayWin?._splitView?.addPane(tab, sv);
+        }
+      } else if (targetTab) {
         const rect = row.getBoundingClientRect();
         const ratio = (ev.clientY - rect.top) / Math.max(1, rect.height);
         const pos =
@@ -551,7 +653,7 @@ class AyascellTabDragController {
             ? "before"
             : ratio > 0.72
               ? "after"
-              : !draggedTab.pinned && !targetTab.pinned
+              : movable.length && !targetTab.pinned
                 ? "onto"
                 : ratio < 0.5
                   ? "before"
@@ -563,6 +665,7 @@ class AyascellTabDragController {
         }
 
         if (
+          allSources.length === 1 &&
           draggedTab.splitview &&
           targetTab.splitview === draggedTab.splitview
         ) {
@@ -579,36 +682,57 @@ class AyascellTabDragController {
             nextTabs.map(t => t.linkedPanel).filter(Boolean)
           );
         } else {
-          if (draggedTab.splitview) {
-            this.ayWin?._splitView?.removePane(draggedTab);
+          const ordered = [...allSources].sort(
+            (a, b) => (a._tPos ?? 0) - (b._tPos ?? 0)
+          );
+          for (const tab of ordered) {
+            if (tab.splitview && tab.splitview !== targetTab.splitview) {
+              this.ayWin?._splitView?.removePane(tab);
+            }
+            if (tab.group && tab.group !== targetTab.group) {
+              this.gBrowser.ungroupTab(tab);
+            }
           }
-          if (draggedTab.group && draggedTab.group !== targetTab.group) {
-            this.gBrowser.ungroupTab(draggedTab);
-          }
-          if (targetTab.group && draggedTab.group !== targetTab.group) {
-            targetTab.group.addTabs([draggedTab]);
+          if (targetTab.group) {
+            const toAdd = ordered.filter(
+              t => !t.pinned && t.group !== targetTab.group
+            );
+            if (toAdd.length) {
+              targetTab.group.addTabs(toAdd);
+            }
           }
           const anchor =
-            targetTab.splitview && !draggedTab.splitview
+            targetTab.splitview && !ordered[0]?.splitview
               ? targetTab.splitview
               : targetTab;
           if (pos === "before") {
-            this.gBrowser.moveTabBefore(draggedTab, anchor);
+            for (const tab of ordered) {
+              this.gBrowser.moveTabBefore(tab, anchor);
+            }
           } else {
-            this.gBrowser.moveTabAfter(draggedTab, anchor);
+            for (const tab of [...ordered].reverse()) {
+              this.gBrowser.moveTabAfter(tab, anchor);
+            }
           }
         }
-      } else if (draggedTab.group || draggedTab.splitview) {
-        if (draggedTab.splitview) {
-          this.ayWin?._splitView?.removePane(draggedTab);
+      } else if (allSources.some(t => t.group || t.splitview)) {
+        const ordered = [...allSources].sort(
+          (a, b) => (a._tPos ?? 0) - (b._tPos ?? 0)
+        );
+        for (const tab of ordered) {
+          if (tab.splitview) {
+            this.ayWin?._splitView?.removePane(tab);
+          }
+          if (tab.group) {
+            this.gBrowser.ungroupTab(tab);
+          }
         }
-        if (draggedTab.group) {
-          this.gBrowser.ungroupTab(draggedTab);
-          const wsTabs =
-            this.ayWin?._tabsForWorkspace?.(this.ayWin._activeWorkspaceId) || [];
-          const last = wsTabs.filter(t => t !== draggedTab).at(-1);
-          if (last) {
-            this.gBrowser.moveTabAfter(draggedTab, last.splitview || last);
+        const wsTabs =
+          this.ayWin?._tabsForWorkspace?.(this.ayWin._activeWorkspaceId) || [];
+        const last = wsTabs.filter(t => !allSources.includes(t)).at(-1);
+        if (last) {
+          for (const tab of [...ordered].reverse()) {
+            this.gBrowser.moveTabAfter(tab, last.splitview || last);
           }
         }
       }
@@ -617,6 +741,28 @@ class AyascellTabDragController {
     }
 
     this.ayWin?.renderWorkspaces?.();
+  }
+
+  _pointInScreenRect(x, y, el) {
+    if (!el) {
+      return false;
+    }
+    try {
+      const rect = this.win.windowUtils.getBoundsWithoutFlushing(el);
+      if (!rect || rect.width <= 0 || rect.height <= 0) {
+        return false;
+      }
+      const sx = this.win.mozInnerScreenX + rect.left;
+      const sy = this.win.mozInnerScreenY + rect.top;
+      return (
+        x >= sx &&
+        x <= sx + rect.width &&
+        y >= sy &&
+        y <= sy + rect.height
+      );
+    } catch {
+      return false;
+    }
   }
 
   _onSidebarDragEnd(ev) {
@@ -630,29 +776,44 @@ class AyascellTabDragController {
       !drag.tab ||
       drag.tab.pinned ||
       drag.tab.closing ||
-      this.gBrowser.tabs.length <= 1 ||
-      ev.dataTransfer?.dropEffect !== "none"
+      this.gBrowser.tabs.length <= 1
     ) {
       return;
     }
-    if (ev.screenX === 0 && ev.screenY === 0) {
-      return;
-    }
-    const outside =
-      ev.screenX < this.win.screenX - 40 ||
-      ev.screenX > this.win.screenX + this.win.outerWidth + 40 ||
-      ev.screenY < this.win.screenY - 40 ||
-      ev.screenY > this.win.screenY + this.win.outerHeight + 40;
-    if (!outside) {
+    const dt = ev.dataTransfer;
+    if (dt?.mozUserCancelled || dt?.dropEffect !== "none") {
       return;
     }
     try {
-      if (drag.tab.splitview) {
+      if (!Services.prefs.getBoolPref("browser.tabs.allowTabDetach", true)) {
+        return;
+      }
+    } catch {}
+    if (
+      this.gBrowser.tabContainer?._isCustomizing ||
+      (ev.screenX === 0 && ev.screenY === 0)
+    ) {
+      return;
+    }
+    if (
+      this._pointInScreenRect(ev.screenX, ev.screenY, this.listEl) ||
+      this._pointInScreenRect(
+        ev.screenX,
+        ev.screenY,
+        this.gBrowser.tabContainer?.arrowScrollbox || this.gBrowser.tabContainer
+      )
+    ) {
+      return;
+    }
+    try {
+      const multi = this._sourceTabs(drag.tab).length > 1;
+      if (!multi && drag.tab.splitview) {
         this.ayWin?._splitView?.removePane(drag.tab);
       }
       this.gBrowser.replaceTabsWithWindow(drag.tab, {
         screenX: Math.max(0, ev.screenX - 100),
         screenY: Math.max(0, ev.screenY - 20),
+        suppressanimation: 1,
       });
     } catch (ex) {
       console.warn("AYASCELL TabDrag: detach error:", ex);
@@ -672,6 +833,7 @@ class AyascellTabDragController {
     ) {
       return;
     }
+    const sources = this._sourceTabs(draggedTab);
 
     // Case A: Firefox is about to create a new tab group on center drop -> offer Split View vs Tab Group.
     if (draggedTab._dragData?.shouldCreateGroupOnDrop) {
@@ -683,7 +845,7 @@ class AyascellTabDragController {
         if (
           targetTab &&
           this.gBrowser.isTab(targetTab) &&
-          targetTab !== draggedTab &&
+          !sources.includes(targetTab) &&
           !targetTab.pinned &&
           draggedTab.splitview !== dropElement
         ) {
@@ -698,7 +860,12 @@ class AyascellTabDragController {
 
     // Case B: Center drop of a standalone tab onto a <tab-split-view-wrapper> -> offer Add to Split View vs Group.
     const svWrap = ev.target?.closest?.("tab-split-view-wrapper");
-    if (svWrap && !draggedTab.splitview && svWrap.tabs?.length >= 2) {
+    if (
+      svWrap &&
+      !draggedTab.splitview &&
+      svWrap.tabs?.length >= 2 &&
+      !sources.some(t => svWrap.tabs.includes(t))
+    ) {
       const rect = svWrap.getBoundingClientRect();
       if (
         ev.clientX >= rect.left + rect.width * 0.25 &&

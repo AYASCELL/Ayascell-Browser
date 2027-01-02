@@ -51,7 +51,10 @@ pref("browser.contentblocking.report.fingerprinter.url", "https://github.com/AYA
 pref("browser.contentblocking.report.cryptominer.url", "https://github.com/AYASCELL/ayas-discussions/discussions?topic=cryptominers");
 
 // Default desktop tab layout: horizontal tabs + native Split View + Sidebar revamp.
-pref("browser.profiles.enabled", true);
+// AYASCELL uses classic profiles.ini profiles with its own profile switcher
+// instead of Firefox's selectable-profile datastore (no AMO profile themes).
+pref("browser.profiles.enabled", false);
+pref("ayascell.profiles.disableSelector", true);
 pref("privacy.userContext.enabled", true);
 pref("privacy.userContext.ui.enabled", false);
 // Hide Mozilla Account / Sync & More from Mozilla promo until AYASCELL Sync / Ecosystem ships.

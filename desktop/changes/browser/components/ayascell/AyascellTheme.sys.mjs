@@ -107,9 +107,7 @@ export const AyascellTheme = {
       "extensions.activeThemeID",
       ""
     );
-    const isBuiltin =
-      !activeId || Object.values(BUILTIN_THEMES).includes(activeId);
-    if (!isBuiltin || activeId === desiredId) {
+    if (activeId === desiredId) {
       return themeChain;
     }
     const run = async () => {

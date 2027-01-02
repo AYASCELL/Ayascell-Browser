@@ -1066,6 +1066,10 @@
           }
         });
 
+        gBrowser.addEventListener("TabMultiSelect", () => {
+          this._syncTabMultiSelectUI();
+        });
+
         window.addEventListener("SSTabRestored", ev => {
           const tab = ev.target;
           const wsId = this._getTabWorkspaceId(tab);
@@ -1482,6 +1486,30 @@
       });
 
       this.workspacesTabs?.addEventListener("scroll", () => this.closeTabCtxMenu());
+      this.workspacesTabs?.addEventListener("dblclick", ev => {
+        if (
+          ev.button !== 0 ||
+          ev.target.closest(
+            ".ay-ws-tab-item, .ay-tg-card, .ay-sv-sidebar-card, button"
+          )
+        ) {
+          return;
+        }
+        ev.preventDefault();
+        this._openNewTabInActiveWs();
+      });
+      this.workspacesTabs?.addEventListener("auxclick", ev => {
+        if (
+          ev.button !== 1 ||
+          ev.target.closest(
+            ".ay-ws-tab-item, .ay-tg-card, .ay-sv-sidebar-card, button"
+          )
+        ) {
+          return;
+        }
+        ev.preventDefault();
+        this._openNewTabInActiveWs();
+      });
 
       this.activeWsPill?.addEventListener("click", ev => {
         ev.stopPropagation();
@@ -1794,6 +1822,8 @@
             if (!this.profilePopover.hidden) {
               this.renderProfilePopover();
             }
+          } else if (data === "extensions.activeThemeID") {
+            this._themeMod.syncBuiltinTheme();
           }
         },
       };
@@ -1802,6 +1832,7 @@
       Services.prefs.addObserver(PREF_VERTICAL, prefObs);
       Services.prefs.addObserver(PREF_DOCKED, prefObs);
       Services.prefs.addObserver(PREF_LOCALE, prefObs);
+      Services.prefs.addObserver("extensions.activeThemeID", prefObs);
 
       window.addEventListener("focus", () => {
         this.loadProfiles().catch(() => {});
@@ -1822,6 +1853,7 @@
         Services.prefs.removeObserver(PREF_VERTICAL, prefObs);
         Services.prefs.removeObserver(PREF_DOCKED, prefObs);
         Services.prefs.removeObserver(PREF_LOCALE, prefObs);
+        Services.prefs.removeObserver("extensions.activeThemeID", prefObs);
       });
     },
 
@@ -2580,6 +2612,36 @@
       this.renderQuickApps();
     },
 
+    _openNewTabInActiveWs({ background = false } = {}) {
+      const activeWs = this._workspacesMod.getById(this._activeWorkspaceId);
+      const created = gBrowser.addTrustedTab("about:newtab", {
+        userContextId: activeWs?.userContextId || 0,
+        ...(background ? { inBackground: true } : {}),
+      });
+      if (activeWs) {
+        this._tagTab(created, activeWs);
+      }
+      if (!background) {
+        gBrowser.selectedTab = created;
+      }
+      return created;
+    },
+
+    _syncTabMultiSelectUI() {
+      if (!this.workspacesTabs) {
+        return;
+      }
+      for (const row of this.workspacesTabs.querySelectorAll(".ay-ws-tab-item")) {
+        const tab = row._ayTab;
+        const multi = Boolean(tab?.multiselected);
+        if (multi) {
+          row.setAttribute("data-multiselected", "true");
+        } else {
+          row.removeAttribute("data-multiselected");
+        }
+      }
+    },
+
     /* ---------- Tier 2: Workspace Icon Rail + Active Workspace Tabs ---------- */
     renderWorkspaces() {
       const all = this._workspacesMod.list();
@@ -2646,12 +2708,12 @@
           "aria-label": this.t("newTabInWs"),
         });
         newTabBtn.append(svgIcon("plus"));
-        newTabBtn.addEventListener("click", () => {
-          const created = gBrowser.addTrustedTab("about:newtab", {
-            userContextId: activeWs.userContextId || 0,
-          });
-          this._tagTab(created, activeWs);
-          gBrowser.selectedTab = created;
+        newTabBtn.addEventListener("click", () => this._openNewTabInActiveWs());
+        newTabBtn.addEventListener("auxclick", ev => {
+          if (ev.button === 1) {
+            ev.preventDefault();
+            this._openNewTabInActiveWs({ background: true });
+          }
         });
         const manageBtn = h("button", {
           class: "ay-icon-btn",
@@ -2691,6 +2753,7 @@
             role: "listitem",
             draggable: "true",
             "data-selected": String(tab.selected),
+            "data-multiselected": String(Boolean(tab.multiselected)),
             "data-sleeping": String(isSleeping),
             title: isSleeping
               ? `${displayLabel} — ${this.t("tabSleepingTip")}`
@@ -2773,18 +2836,97 @@
             title: this.t("closeTabTip"),
           });
           closeBtn.append(svgIcon("close"));
-          closeBtn.addEventListener("click", ev => {
-            ev.stopPropagation();
-            if (this._splitView?.closePane) {
+          const closeRowTab = () => {
+            if (tab.multiselected) {
+              gBrowser.removeMultiSelectedTabs();
+            } else if (this._splitView?.closePane) {
               this._splitView.closePane(tab);
             } else {
               gBrowser.removeTab(tab);
             }
+          };
+          closeBtn.addEventListener("click", ev => {
+            ev.stopPropagation();
+            closeRowTab();
           });
           item.append(closeBtn);
-          item.addEventListener("click", () => {
+          item.addEventListener("mousedown", ev => {
+            if (ev.button === 1) {
+              ev.preventDefault();
+            }
+          });
+          item.addEventListener("click", ev => {
+            if (ev.button !== 0) {
+              return;
+            }
+            const accel = ev.getModifierState("Accel");
+            if (ev.shiftKey) {
+              ev.preventDefault();
+              const last = gBrowser.lastMultiSelectedTab;
+              if (!accel) {
+                gBrowser.selectedTab = last;
+                gBrowser.clearMultiSelectedTabs();
+              }
+              gBrowser.addRangeToMultiSelectedTabs(last, tab);
+              this._syncTabMultiSelectUI();
+              return;
+            }
+            if (accel) {
+              ev.preventDefault();
+              if (tab.multiselected) {
+                gBrowser.removeFromMultiSelectedTabs(tab);
+              } else if (tab !== gBrowser.selectedTab) {
+                gBrowser.addToMultiSelectedTabs(tab);
+                gBrowser.lastMultiSelectedTab = tab;
+              }
+              this._syncTabMultiSelectUI();
+              return;
+            }
+            if (
+              ev.altKey &&
+              Services.prefs.getBoolPref("browser.tabs.splitView.enabled", false)
+            ) {
+              ev.preventDefault();
+              if (
+                !tab.selected &&
+                !gBrowser.selectedTab.hidden &&
+                !tab.splitview &&
+                !gBrowser.selectedTab.splitview &&
+                !tab.pinned &&
+                !gBrowser.selectedTab.pinned
+              ) {
+                gBrowser.addTabSplitView([gBrowser.selectedTab, tab], {
+                  insertBefore: gBrowser.selectedTab,
+                  trigger: "alt_click",
+                });
+              }
+              return;
+            }
+            if (gBrowser.multiSelectedTabsCount > 0) {
+              gBrowser.clearMultiSelectedTabs();
+            }
             gBrowser.selectedTab = tab;
             this._lastActiveTabByWs.set(activeWs.id, tab);
+            this._syncTabMultiSelectUI();
+          });
+          item.addEventListener("auxclick", ev => {
+            if (ev.button !== 1) {
+              return;
+            }
+            ev.preventDefault();
+            ev.stopPropagation();
+            closeRowTab();
+          });
+          item.addEventListener("dblclick", ev => {
+            if (
+              ev.button !== 0 ||
+              ev.target.closest("button") ||
+              !Services.prefs.getBoolPref("browser.tabs.closeTabByDblclick", false)
+            ) {
+              return;
+            }
+            ev.preventDefault();
+            closeRowTab();
           });
           item.addEventListener("contextmenu", ev => {
             this.openTabCtxMenu(ev, tab);
@@ -2955,6 +3097,15 @@
                 window.setTimeout(() => this.renderWorkspaces(), 0);
               };
               header.addEventListener("click", toggleCollapse);
+              header.addEventListener("auxclick", ev => {
+                if (ev.button === 1) {
+                  ev.preventDefault();
+                  ev.stopPropagation();
+                  try {
+                    grp.saveAndClose?.();
+                  } catch {}
+                }
+              });
               header.addEventListener("keydown", ev => {
                 if (ev.key === "Enter" || ev.key === " ") {
                   ev.preventDefault();

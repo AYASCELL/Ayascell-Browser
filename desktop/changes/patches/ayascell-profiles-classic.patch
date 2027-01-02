@@ -1,0 +1,15 @@
+diff --git a/toolkit/xre/nsAppRunner.cpp b/toolkit/xre/nsAppRunner.cpp
+index 6153d33b8e..72d54fa8df 100644
+--- a/toolkit/xre/nsAppRunner.cpp
++++ b/toolkit/xre/nsAppRunner.cpp
+@@ -5506,7 +5506,9 @@ int XREMain::XRE_mainStartup(bool* aExitFlag,
+     if (!mProfileSvc->GetStartWithLastProfile()) {
+       // First check the old style profile manager
+       rv = ShowProfileManager(mProfileSvc, mNativeApp);
+-    } else if (profile && profile->GetShowProfileSelector()) {
++    } else if (profile && profile->GetShowProfileSelector() &&
++               !mozilla::Preferences::GetBool(
++                   "ayascell.profiles.disableSelector", false)) {
+       // Now check the new profile group selector
+       rv = ShowProfileSelector(mProfileSvc, mNativeApp);
+     } else {

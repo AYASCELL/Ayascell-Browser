@@ -300,6 +300,21 @@ tab-group:not(:has(.tabbrowser-tab:not([hidden]))) {
   font-family: var(--ay-font);
 }
 
+/* Firefox reserves a 40px pre-tabs titlebar spacer only in windowed mode
+ * (sizemode="normal"); caption buttons stay on the right in AYASCELL, so
+ * hide it to keep the tab strip flush left like maximized mode. */
+@media (-moz-platform: windows) {
+  #TabsToolbar .titlebar-spacer[type="pre-tabs"] {
+    display: none !important;
+  }
+}
+
+@media (-moz-platform: linux) and (-moz-gtk-csd-reversed-placement: 0) {
+  #TabsToolbar .titlebar-spacer[type="pre-tabs"] {
+    display: none !important;
+  }
+}
+
 #nav-bar {
   border-top: none;
   align-items: center;
@@ -1177,6 +1192,16 @@ tab-group > .tab-group-label-container .tab-group-label {
   background-color: var(--ay-tonal);
   color: var(--ay-on-tonal);
   font-weight: 500;
+}
+
+.ay-ws-tab-item[data-multiselected="true"] {
+  background-color: color-mix(in srgb, var(--ay-primary) 22%, transparent);
+  color: var(--ay-on-frame);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ay-primary) 72%, transparent);
+}
+
+.ay-ws-tab-item[data-multiselected="true"]:hover {
+  background-color: color-mix(in srgb, var(--ay-primary) 28%, transparent);
 }
 
 .ay-ws-tab-dot {

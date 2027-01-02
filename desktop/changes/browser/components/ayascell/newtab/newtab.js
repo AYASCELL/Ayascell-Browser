@@ -82,6 +82,13 @@
     ],
   };
 
+  const AYAS_TOOLS_SHORTCUT = {
+    id: "ayastools",
+    name: "AyasTools",
+    url: "https://ayastools.ayascell.com/",
+    favicon: "https://ayastools.ayascell.com/favicon.svg",
+  };
+
   const DEFAULT_SHORTCUTS = [
     {
       id: "github",
@@ -101,12 +108,7 @@
       url: "https://www.wikipedia.org/",
       favicon: "https://www.wikipedia.org/static/favicon/wikipedia.ico",
     },
-    {
-      id: "gmail",
-      name: "Gmail",
-      url: "https://mail.google.com/",
-      favicon: "https://ssl.gstatic.com/ui/v1/icons/mail/rfr/gmail.ico",
-    },
+    { ...AYAS_TOOLS_SHORTCUT },
   ];
   const DEFAULT_FAVICON_BY_ID = new Map(
     DEFAULT_SHORTCUTS.map(s => [s.id, s.favicon])
@@ -180,7 +182,23 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
-          return parsed;
+          let replaced = false;
+          const migrated = parsed.map(sc => {
+            const url = String(sc?.url || "");
+            const isGmail =
+              sc &&
+              (sc.id === "gmail" ||
+                /^https?:\/\/(?:mail\.google\.com|gmail\.com)(?:\/|$)/i.test(url));
+            if (!isGmail) {
+              return sc;
+            }
+            replaced = true;
+            return { ...AYAS_TOOLS_SHORTCUT };
+          });
+          if (replaced) {
+            saveShortcuts(migrated);
+          }
+          return migrated;
         }
       }
     } catch {}
@@ -403,6 +421,12 @@
       btn.setAttribute("data-active", String(active));
       btn.setAttribute("aria-pressed", String(active));
     }
+    const mode = AyascellTheme.getMode();
+    for (const btn of document.querySelectorAll("#nt-opt-theme .nt-seg-btn")) {
+      const active = btn.dataset.themeMode === mode;
+      btn.setAttribute("data-active", String(active));
+      btn.setAttribute("aria-pressed", String(active));
+    }
   }
 
   function applyStrings() {
@@ -419,6 +443,7 @@
       en ? "Search suggestions" : "Arama önerileri"
     );
     $("nt-drawer-title").textContent = t("settingsTabNewtab");
+    $("nt-lbl-theme").textContent = t("themeLabel");
     $("nt-lbl-bg").textContent = t("newtabBgLabel");
     $("nt-wall-upload").textContent = t("wallpaperUploadBtn");
     $("nt-wall-remove").textContent = t("wallpaperRemoveBtn");
@@ -473,6 +498,7 @@
 
     $("nt-clock-wrap").hidden = !showClock;
     $("nt-clock-wrap").setAttribute("data-style", clockStyle);
+    document.body.setAttribute("data-clock-style", clockStyle);
     $("nt-quickbar").hidden = !showQuickBar;
     $("nt-greeting").hidden = !showGreeting;
 
@@ -756,6 +782,12 @@
     getChromeWin()?.AyascellWindow?.openSettingsModal("appearance");
   });
 
+  for (const btn of document.querySelectorAll("#nt-opt-theme .nt-seg-btn")) {
+    btn.addEventListener("click", () => {
+      AyascellTheme.setMode(btn.dataset.themeMode);
+      applyTheme();
+    });
+  }
   for (const btn of document.querySelectorAll("#nt-opt-bg .nt-seg-btn")) {
     btn.addEventListener("click", () => {
       Services.prefs.setStringPref(PREF_BG, btn.dataset.bg);
@@ -842,6 +874,7 @@
 
   const WATCHED_PREFS = [
     "ayascell.ui.locale",
+    AyascellTheme.PREF_MODE,
     PREF_BG,
     PREF_BG_IMAGE,
     PREF_SHOW_CLOCK,
@@ -878,7 +911,11 @@
               fetchSuggestions(q);
             }
           }
-        } else if (data === PREF_BG || data === PREF_BG_IMAGE) {
+        } else if (
+          data === PREF_BG ||
+          data === PREF_BG_IMAGE ||
+          data === AyascellTheme.PREF_MODE
+        ) {
           applyTheme();
         } else {
           updateClock();
