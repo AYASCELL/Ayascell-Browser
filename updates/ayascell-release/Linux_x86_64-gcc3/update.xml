@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <updates>
-  <update type="minor" displayVersion="0.1.0.2" appVersion="153.9.0" platformVersion="153.9.0" buildID="20270102011622" detailsURL="https://github.com/AYASCELL/Ayascell-Browser/releases/tag/v0.1.0.2">
-    <patch type="complete" URL="https://github.com/AYASCELL/Ayascell-Browser/releases/download/v0.1.0.2/ayascell-v0.1.0.2-linux-x86_64.complete.mar" hashFunction="sha512" hashValue="e11e6940ea74409bc2acd45fbe14b03b41d0e1a5a10fe9b7ca099c775676ea31982571606866f38024b566d53320ec744941a536d5ae51a6e328dbcc5522cc5b" size="86861417"/>
+  <update type="minor" displayVersion="0.1.0.3" appVersion="153.9.0" platformVersion="153.9.0" buildID="20270102202625" detailsURL="https://github.com/AYASCELL/Ayascell-Browser/releases/tag/v0.1.0.3">
+    <patch type="complete" URL="https://github.com/AYASCELL/Ayascell-Browser/releases/download/v0.1.0.3/ayascell-v0.1.0.3-linux-x86_64.complete.mar" hashFunction="sha512" hashValue="81fb73130f24fe444472de005d68b558b2e921f4b1a517e56fa0b2f86875144316d876255b613b18cdb7474ec051a4ff5c5f8663deec76a3ea119df30df91de5" size="86863421"/>
   </update>
 </updates>
